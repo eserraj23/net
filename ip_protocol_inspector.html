@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Protocolo IP: Inspector &amp; Laboratorio Interactivo</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#111827',
+                            950: '#030712',
+                        },
+                        cyber: {
+                            cyan: '#06b6d4',
+                            emerald: '#10b981',
+                            amber: '#f59e0b',
+                            rose: '#f43f5e',
+                            purple: '#a855f7'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom scrollbars & styles */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .bit-cell {
+            transition: all 0.15s ease-in-out;
+        }
+        .bit-cell:hover {
+            transform: scale(1.02);
+            z-index: 10;
+        }
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(6, 182, 212, 0.4); }
+            50% { border-color: rgba(6, 182, 212, 1); }
+        }
+        .active-pulse {
+            animation: pulse-border 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-slate-950">
+
+    <!-- Top Navigation Header -->
+    <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-cyan-500/10 border border-cyan-500/30 p-2 rounded-lg text-cyan-400">
+                    <i data-lucide="network" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-wide flex items-center gap-2">
+                        <span>IP Protocol Inspector</span>
+                        <span class="text-xs font-mono font-normal bg-cyan-950 text-cyan-400 border border-cyan-800 px-2 py-0.5 rounded">v4 &amp; v6</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Guía Técnica &amp; Laboratorio Interactivo de Capa de Red</p>
+                </div>
+            </div>
+
+            <!-- Tab Navigation Buttons (Desktop) -->
+            <nav class="hidden md:flex items-center space-x-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-sm font-medium" role="tablist">
+                <button onclick="switchTab('encapsulation')" id="nav-encapsulation" role="tab" aria-selected="true" class="tab-btn px-3.5 py-1.5 rounded-lg flex items-center gap-2 text-cyan-400 bg-slate-800 border border-cyan-500/40 shadow-sm transition">
+                    <i data-lucide="layers" class="w-4 h-4"></i> Fundamentos
+                </button>
+                <button onclick="switchTab('header')" id="nav-header" role="tab" aria-selected="false" class="tab-btn px-3.5 py-1.5 rounded-lg flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-900 transition">
+                    <i data-lucide="cpu" class="w-4 h-4"></i> Cabecera IPv4
+                </button>
+                <button onclick="switchTab('v4v6')" id="nav-v4v6" role="tab" aria-selected="false" class="tab-btn px-3.5 py-1.5 rounded-lg flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-900 transition">
+                    <i data-lucide="git-compare" class="w-4 h-4"></i> IPv4 vs IPv6
+                </button>
+                <button onclick="switchTab('simulators')" id="nav-simulators" role="tab" aria-selected="false" class="tab-btn px-3.5 py-1.5 rounded-lg flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-900 transition">
+                    <i data-lucide="flask-conical" class="w-4 h-4"></i> Simuladores
+                </button>
+                <button onclick="switchTab('scenarios')" id="nav-scenarios" role="tab" aria-selected="false" class="tab-btn px-3.5 py-1.5 rounded-lg flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-900 transition">
+                    <i data-lucide="workflow" class="w-4 h-4"></i> Casos Reales
+                </button>
+            </nav>
+
+            <!-- Quick Status Badge -->
+            <div class="hidden lg:flex items-center gap-3 text-xs font-mono text-slate-400 border-l border-slate-800 pl-4">
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    IP Layer 3
+                </span>
+                <span class="bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-700">MTU: 1500 B</span>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Menu Bar -->
+        <div class="md:hidden flex overflow-x-auto p-2 border-t border-slate-800 gap-1 bg-slate-950 text-xs scrollbar-none" role="tablist">
+            <button onclick="switchTab('encapsulation')" id="mob-nav-encapsulation" role="tab" class="tab-btn-mob flex-shrink-0 px-3 py-1.5 rounded-lg text-cyan-400 bg-slate-800 border border-cyan-500/40">
+                Fundamentos
+            </button>
+            <button onclick="switchTab('header')" id="mob-nav-header" role="tab" class="tab-btn-mob flex-shrink-0 px-3 py-1.5 rounded-lg text-slate-400">
+                Cabecera IPv4
+            </button>
+            <button onclick="switchTab('v4v6')" id="mob-nav-v4v6" role="tab" class="tab-btn-mob flex-shrink-0 px-3 py-1.5 rounded-lg text-slate-400">
+                IPv4 vs IPv6
+            </button>
+            <button onclick="switchTab('simulators')" id="mob-nav-simulators" role="tab" class="tab-btn-mob flex-shrink-0 px-3 py-1.5 rounded-lg text-slate-400">
+                Simuladores
+            </button>
+            <button onclick="switchTab('scenarios')" id="mob-nav-scenarios" role="tab" class="tab-btn-mob flex-shrink-0 px-3 py-1.5 rounded-lg text-slate-400">
+                Casos Reales
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- ========================================== -->
+        <!-- TAB 1: FUNDAMENTOS Y ENCAPSULACIÓN         -->
+        <!-- ========================================== -->
+        <section id="tab-encapsulation" class="tab-content space-y-8">
+            <!-- Hero / Intro Banner -->
+            <div class="bg-gradient-to-r from-slate-900 via-slate-900 to-slate-850 p-6 sm:p-8 rounded-2xl border border-slate-800 relative overflow-hidden shadow-xl">
+                <div class="absolute right-0 top-0 translate-x-8 -translate-y-8 w-64 h-64 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="max-w-3xl space-y-4">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800 text-xs font-mono">
+                        <i data-lucide="radio" class="w-3.5 h-3.5"></i> Capa de Red (OSI Layer 3 / TCP/IP Internet Layer)
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+                        El motor de direccionamiento y conmutación de Internet
+                    </h2>
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                        El <strong>Internet Protocol (IP)</strong> es el protocolo pilar que permite la comunicación entre nodos a través de redes heterogéneas. Es responsable de asignar direcciones lógicas únicas, empaquetar datos en datagramas e instruir a los routers sobre cómo hacer llegar cada paquete a su destino final.
+                    </p>
+                </div>
+
+                <!-- 3 Pillars Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6 pt-6 border-t border-slate-800/80">
+                    <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+                        <div class="text-cyan-400 mb-2 flex items-center gap-2 font-semibold text-sm">
+                            <i data-lucide="unplug" class="w-4 h-4"></i> Sin Conexión (Connectionless)
+                        </div>
+                        <p class="text-xs text-slate-400 leading-normal">
+                            No establece un circuito previo antes de enviar datos. Cada datagrama IP se procesa y enruta de manera totalmente independiente.
+                        </p>
+                    </div>
+                    <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+                        <div class="text-amber-400 mb-2 flex items-center gap-2 font-semibold text-sm">
+                            <i data-lucide="shield-alert" class="w-4 h-4"></i> Entrega "Best-Effort"
+                        </div>
+                        <p class="text-xs text-slate-400 leading-normal">
+                            No garantiza que el paquete llegue, ni que llegue en orden o sin duplicados. Esas garantías las asume TCP en la Capa 4.
+                        </p>
+                    </div>
+                    <div class="bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+                        <div class="text-emerald-400 mb-2 flex items-center gap-2 font-semibold text-sm">
+                            <i data-lucide="route" class="w-4 h-4"></i> Conmutación de Paquetes
+                        </div>
+                        <p class="text-xs text-slate-400 leading-normal">
+                            Los mensajes grandes se fragmentan en datagramas individuales que pueden tomar rutas distintas según el estado de la red.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STUDIO DE ANIMACIÓN PROGRESIVA DE ENCAPSULACIÓN & DESENCAPSULACIÓN -->
+            <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-6 shadow-xl relative overflow-hidden">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-cyan-950 text-cyan-400 border border-cyan-800 text-xs font-mono font-bold mb-1">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Laboratorio de Animación Progresiva
+                        </div>
+                        <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                            Estudio Interactivo de Encapsulación y Desencapsulación
+                        </h3>
+                        <p class="text-xs text-slate-400">Observa en tiempo real cómo las cabeceras de cada capa del modelo TCP/IP se acoplan o remueven progresivamente.</p>
+                    </div>
+
+                    <!-- Main Player Toolbar Controls -->
+                    <div class="flex flex-wrap items-center gap-3 bg-slate-950 p-2.5 rounded-xl border border-slate-800">
+                        <!-- Mode Selector (Encapsulate vs Decapsulate) -->
+                        <div class="flex bg-slate-900 p-1 rounded-lg border border-slate-800 text-xs font-mono">
+                            <button onclick="setAnimDirection('encapsulate')" id="btn-dir-encap" class="px-2.5 py-1 rounded-md text-cyan-400 bg-slate-800 font-bold transition flex items-center gap-1.5">
+                                <i data-lucide="arrow-down-right" class="w-3.5 h-3.5"></i> Encapsulamiento (Emisor)
+                            </button>
+                            <button onclick="setAnimDirection('decapsulate')" id="btn-dir-decap" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5">
+                                <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> Desencapsulamiento (Receptor)
+                            </button>
+                        </div>
+
+                        <div class="h-5 w-px bg-slate-800 hidden sm:block"></div>
+
+                        <!-- Playback Controls -->
+                        <div class="flex items-center gap-1">
+                            <button onclick="stepAnimPrev()" title="Paso Anterior" class="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition">
+                                <i data-lucide="skip-back" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="toggleAnimPlay()" id="btn-anim-play" title="Reproducir / Pausa" class="px-3 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow transition">
+                                <i data-lucide="play" id="icon-anim-play" class="w-4 h-4 fill-current"></i>
+                                <span id="text-anim-play">Play</span>
+                            </button>
+                            <button onclick="stepAnimNext()" title="Siguiente Paso" class="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition">
+                                <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="resetAnim()" title="Reiniciar" class="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 transition">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <div class="h-5 w-px bg-slate-800 hidden sm:block"></div>
+
+                        <!-- Speed Selector -->
+                        <div class="flex items-center gap-1.5 text-xs font-mono">
+                            <span class="text-slate-400 text-[11px]">Velocidad:</span>
+                            <select id="anim-speed-select" onchange="changeAnimSpeed(this.value)" class="bg-slate-900 text-cyan-300 px-2 py-1 rounded border border-slate-800 focus:outline-none text-xs">
+                                <option value="1">1.0x</option>
+                                <option value="1.5">1.5x</option>
+                                <option value="2">2.0x</option>
+                                <option value="0.5">0.5x</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stage Progress Stepper Bar -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+                        <span id="anim-step-badge" class="text-cyan-400 font-bold">Etapa 1 de 5: Capa de Aplicación (L7)</span>
+                        <span id="anim-flow-indicator" class="text-slate-400">Flujo: Emisor ➔ Red</span>
+                    </div>
+                    <div class="grid grid-cols-5 gap-2">
+                        <div id="step-pill-1" class="h-2 rounded-full bg-cyan-500 transition-all duration-300"></div>
+                        <div id="step-pill-2" class="h-2 rounded-full bg-slate-800 transition-all duration-300"></div>
+                        <div id="step-pill-3" class="h-2 rounded-full bg-slate-800 transition-all duration-300"></div>
+                        <div id="step-pill-4" class="h-2 rounded-full bg-slate-800 transition-all duration-300"></div>
+                        <div id="step-pill-5" class="h-2 rounded-full bg-slate-800 transition-all duration-300"></div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Visual Assembly Canvas -->
+                <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 min-h-[220px] flex flex-col justify-center items-center relative overflow-hidden transition-all duration-500">
+                    
+                    <!-- Assembly Container with Live Header Wrappers -->
+                    <div id="pdu-assembly-viewport" class="w-full flex items-center justify-center py-4 overflow-x-auto transition-all duration-300">
+                        <!-- Dynamic PDU Content rendered by JS -->
+                    </div>
+
+                    <!-- Bitstream Visualizer (Stage 5) -->
+                    <div id="bitstream-container" class="hidden w-full space-y-2 py-2">
+                        <div class="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                            <span class="flex items-center gap-1 text-emerald-400"><i data-lucide="zap" class="w-3.5 h-3.5"></i> Transmisión en Medio Físico (L1 Bitstream)</span>
+                            <span class="text-slate-500">Señal Eléctrica / Óptica</span>
+                        </div>
+                        <div class="bg-slate-900/90 p-3 rounded-lg border border-emerald-900/50 font-mono text-xs text-emerald-400 flex items-center justify-center gap-3 overflow-hidden active-pulse">
+                            <span id="bitstream-bits" class="tracking-widest whitespace-nowrap text-sm font-bold animate-pulse">
+                                01001000 01110100 01110100 01110000 00111010 00101111 00101111
+                            </span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Telemetry & MTU Accumulator Bar -->
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 bg-slate-950/80 p-4 rounded-xl border border-slate-800 font-mono text-xs">
+                    <div class="md:col-span-4 space-y-1">
+                        <div class="text-slate-400 flex items-center justify-between">
+                            <span>Tamaño Actual PDU:</span>
+                            <strong id="telemetry-pdu-size" class="text-cyan-400 text-sm font-bold">100 Bytes</strong>
+                        </div>
+                        <div class="text-slate-400 flex items-center justify-between text-[11px]">
+                            <span>Payload Datos: <span id="telemetry-payload-size" class="text-emerald-400">100 B</span></span>
+                            <span>Overhead Protocolos: <span id="telemetry-overhead-size" class="text-purple-400">0 B</span></span>
+                        </div>
+                    </div>
+
+                    <!-- Overhead Gauge -->
+                    <div class="md:col-span-8 space-y-1.5 flex flex-col justify-center">
+                        <div class="flex items-center justify-between text-[11px] text-slate-400">
+                            <span>Uso de MTU Estándar (1500 Bytes max)</span>
+                            <span id="telemetry-mtu-pct" class="text-cyan-300 font-bold">6.6% del MTU</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-900 rounded-full border border-slate-800 overflow-hidden flex">
+                            <div id="bar-payload" class="bg-emerald-500 h-full transition-all duration-300" style="width: 6.6%"></div>
+                            <div id="bar-l4" class="bg-purple-500 h-full transition-all duration-300" style="width: 0%"></div>
+                            <div id="bar-l3" class="bg-cyan-500 h-full transition-all duration-300" style="width: 0%"></div>
+                            <div id="bar-l2" class="bg-amber-500 h-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Synchronized Stage Detail Panel -->
+                <div id="anim-stage-detail" class="bg-slate-950 p-5 rounded-xl border border-slate-800 space-y-3">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+
+            <!-- Interactive Encapsulation Explorer (Static Stack Reference) -->
+            <div class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                            <i data-lucide="layers" class="text-cyan-400 w-5 h-5"></i>
+                            Diagrama de Encapsulación Interactivo
+                        </h3>
+                        <p class="text-sm text-slate-400">Haz clic en cada capa para observar cómo se añaden las cabeceras en el emisor y se eliminan en el receptor.</p>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs font-mono bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800 text-slate-300">
+                        <span class="text-cyan-400">Emisión (Top-Down)</span> ➔ <span class="text-emerald-400">Recepción (Bottom-Up)</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Layer Stack Interactive Visualization -->
+                    <div class="lg:col-span-7 space-y-3">
+                        <!-- Layer 7 / Application -->
+                        <div onclick="selectEncapsulationLayer('app')" id="encap-card-app" class="encap-card cursor-pointer p-4 rounded-xl border border-cyan-500/50 bg-slate-900/90 hover:border-cyan-400 transition shadow-lg relative overflow-hidden group">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-mono text-cyan-400 bg-cyan-950 px-2 py-0.5 rounded border border-cyan-800">Capa 4 / Aplicación (Layer 7 OSI)</span>
+                                <span class="text-xs text-slate-400 font-mono">Payload Original</span>
+                            </div>
+                            <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs font-mono text-emerald-400 overflow-x-auto flex items-center justify-between">
+                                <span>GET /api/v1/user HTTP/1.1 \r\nHost: api.servidor.com...</span>
+                                <span class="text-slate-500 text-[10px]">DATOS</span>
+                            </div>
+                        </div>
+
+                        <!-- Layer 4 / Transport -->
+                        <div onclick="selectEncapsulationLayer('transport')" id="encap-card-transport" class="encap-card cursor-pointer p-4 rounded-xl border border-slate-800 bg-slate-900/50 hover:border-cyan-400 transition shadow-lg relative overflow-hidden">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-mono text-purple-400 bg-purple-950 px-2 py-0.5 rounded border border-purple-800">Capa 3 / Transporte (TCP / UDP)</span>
+                                <span class="text-xs text-slate-400 font-mono">Segmento / Datagrama L4</span>
+                            </div>
+                            <div class="grid grid-cols-12 gap-1 font-mono text-xs text-center">
+                                <div class="col-span-4 bg-purple-950/80 text-purple-300 p-2 rounded border border-purple-800/80 font-semibold truncate">
+                                    Cabecera TCP/UDP
+                                </div>
+                                <div class="col-span-8 bg-slate-950 text-emerald-400/70 p-2 rounded border border-slate-800 truncate">
+                                    Datos de Aplicación
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Layer 3 / Network (IP) HIGHLIGHTED -->
+                        <div onclick="selectEncapsulationLayer('network')" id="encap-card-network" class="encap-card cursor-pointer p-4 rounded-xl border border-slate-800 bg-slate-900/50 hover:border-cyan-400 transition shadow-lg relative overflow-hidden">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-mono text-cyan-400 bg-cyan-950 px-2 py-0.5 rounded border border-cyan-800 font-bold">Capa 2 / Red (Protocolo IP) ★</span>
+                                <span class="text-xs text-cyan-300 font-mono">Datagrama IP</span>
+                            </div>
+                            <div class="grid grid-cols-12 gap-1 font-mono text-xs text-center">
+                                <div class="col-span-3 bg-cyan-950 text-cyan-300 p-2.5 rounded border border-cyan-700 font-bold shadow-sm truncate">
+                                    Cabecera IP (20B)
+                                </div>
+                                <div class="col-span-3 bg-purple-950/40 text-purple-300/70 p-2.5 rounded border border-purple-900 truncate">
+                                    Cabecera L4
+                                </div>
+                                <div class="col-span-6 bg-slate-950 text-emerald-400/50 p-2.5 rounded border border-slate-800 truncate">
+                                    Datos Aplicación
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Layer 2 / Data Link -->
+                        <div onclick="selectEncapsulationLayer('datalink')" id="encap-card-datalink" class="encap-card cursor-pointer p-4 rounded-xl border border-slate-800 bg-slate-900/50 hover:border-cyan-400 transition shadow-lg relative overflow-hidden">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-mono text-amber-400 bg-amber-950 px-2 py-0.5 rounded border border-amber-800">Capa 1 / Enlace de Datos (Ethernet / Wi-Fi)</span>
+                                <span class="text-xs text-slate-400 font-mono">Trama Ethernet II</span>
+                            </div>
+                            <div class="grid grid-cols-12 gap-1 font-mono text-xs text-center">
+                                <div class="col-span-2 bg-amber-950/80 text-amber-300 p-2 rounded border border-amber-800 truncate">
+                                    Eth Header (14B)
+                                </div>
+                                <div class="col-span-2 bg-cyan-950/40 text-cyan-300/70 p-2 rounded border border-cyan-900 truncate">
+                                    Header IP
+                                </div>
+                                <div class="col-span-6 bg-slate-950 text-slate-500 p-2 rounded border border-slate-800 truncate">
+                                    Datos L4 + App
+                                </div>
+                                <div class="col-span-2 bg-amber-950/80 text-amber-300 p-2 rounded border border-amber-800 truncate">
+                                    FCS (4B)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Selected Layer Explanation Detail Panel -->
+                    <div class="lg:col-span-5 bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-4 shadow-xl" id="encapsulation-detail-panel">
+                        <!-- Content dynamically loaded via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- TAB 2: EXPLORADOR DE CABECERA IPV4 & HEX   -->
+        <!-- ========================================== -->
+        <section id="tab-header" class="tab-content hidden space-y-8">
+            <!-- Header section controls & presets -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900 p-4 rounded-2xl border border-slate-800">
+                <div>
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="binary" class="text-cyan-400 w-5 h-5"></i>
+                        Inspector de Datagrama IPv4 (Cuadrícula 32-Bits)
+                    </h3>
+                    <p class="text-xs text-slate-400">Haz clic en cualquier campo para inspeccionar su estructura de bits, valor binario, hexadecimal y función técnica.</p>
+                </div>
+
+                <!-- Presets dropdown -->
+                <div class="flex items-center gap-2">
+                    <label class="text-xs text-slate-400 font-mono whitespace-nowrap">Preset de Paquete:</label>
+                    <select id="preset-selector" onchange="loadHeaderPreset(this.value)" class="bg-slate-950 text-cyan-300 text-xs font-mono px-3 py-2 rounded-xl border border-slate-700 focus:outline-none focus:border-cyan-500">
+                        <option value="https">🔒 Petición HTTPS (TCP Port 443)</option>
+                        <option value="dns">🌐 Consulta DNS (UDP Port 53)</option>
+                        <option value="icmp">📡 Ping Echo Request (ICMP)</option>
+                        <option value="frag1">🧩 Paquete Fragmentado (Fragmento 1)</option>
+                        <option value="frag2">🧩 Paquete Fragmentado (Fragmento 2)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- 32-Bit Header Grid Visualization -->
+                <div class="lg:col-span-8 space-y-4">
+                    <!-- Bit Column Offset Indicators (0 to 31) -->
+                    <div class="bg-slate-950 p-2 rounded-t-xl border-x border-t border-slate-800 overflow-x-auto">
+                        <div class="grid grid-cols-32 text-[10px] font-mono text-slate-500 text-center min-w-[640px]">
+                            <span>0</span><span></span><span></span><span></span>
+                            <span>4</span><span></span><span></span><span></span>
+                            <span>8</span><span></span><span></span><span></span>
+                            <span>12</span><span></span><span></span><span></span>
+                            <span>16</span><span></span><span></span><span></span>
+                            <span>20</span><span></span><span></span><span></span>
+                            <span>24</span><span></span><span></span><span></span>
+                            <span>28</span><span></span><span></span><span>31</span>
+                        </div>
+                    </div>
+
+                    <!-- IPv4 Header Grid Structure (20 Bytes Standard Header) -->
+                    <div class="bg-slate-900 border border-slate-800 rounded-b-xl p-3 space-y-2 min-w-[640px] overflow-x-auto">
+                        
+                        <!-- Row 1: Word 0 (Bytes 0-3) -->
+                        <div class="grid grid-cols-32 gap-1 font-mono text-xs">
+                            <!-- Version (4 bits) -->
+                            <div onclick="inspectHeaderField('version')" id="field-version" class="bit-cell col-span-4 bg-cyan-950/70 border border-cyan-700/80 text-cyan-300 p-2.5 rounded text-center cursor-pointer font-bold hover:bg-cyan-900">
+                                <div class="text-[10px] text-cyan-400/80 uppercase">VER</div>
+                                <div id="val-version">4</div>
+                            </div>
+                            <!-- IHL (4 bits) -->
+                            <div onclick="inspectHeaderField('ihl')" id="field-ihl" class="bit-cell col-span-4 bg-indigo-950/70 border border-indigo-700/80 text-indigo-300 p-2.5 rounded text-center cursor-pointer font-bold hover:bg-indigo-900">
+                                <div class="text-[10px] text-indigo-400/80 uppercase">IHL</div>
+                                <div id="val-ihl">5 (20B)</div>
+                            </div>
+                            <!-- DSCP (6 bits) -->
+                            <div onclick="inspectHeaderField('dscp')" id="field-dscp" class="bit-cell col-span-6 bg-slate-800 border border-slate-700 text-slate-300 p-2.5 rounded text-center cursor-pointer font-bold hover:bg-slate-700">
+                                <div class="text-[10px] text-slate-400 uppercase">DSCP</div>
+                                <div id="val-dscp">0x00</div>
+                            </div>
+                            <!-- ECN (2 bits) -->
+                            <div onclick="inspectHeaderField('ecn')" id="field-ecn" class="bit-cell col-span-2 bg-slate-800 border border-slate-700 text-slate-300 p-2.5 rounded text-center cursor-pointer font-bold hover:bg-slate-700">
+                                <div class="text-[10px] text-slate-400 uppercase">ECN</div>
+                                <div id="val-ecn">00</div>
+                            </div>
+                            <!-- Total Length (16 bits) -->
+                            <div onclick="inspectHeaderField('total_len')" id="field-total_len" class="bit-cell col-span-16 bg-purple-950/70 border border-purple-700/80 text-purple-300 p-2.5 rounded text-center cursor-pointer font-bold hover:bg-purple-900">
+                                <div class="text-[10px] text-purple-400/80 uppercase">Total Length (Longitud Total)</div>
+                                <div id="val-total_len">54 Bytes</div>
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Word 1 (Bytes 4-7) -->
+                        <div class="grid grid-cols-32 gap-1 font-mono text-xs">
+                            <!-- Identification (16 bits) -->
+                            <div onclick="inspectHeaderField('identification')" id="field-identification" class="bit-cell col-span-16 bg-blue-950/70 border border-blue-700/80 text-blue-300 p-2.5 rounded text-center cursor-pointer font-bold hover:bg-blue-900">
+                                <div class="text-[10px] text-blue-400/80 uppercase">Identification (ID Fragmento)</div>
+                                <div id="val-identification">0x3A9F (15007)</div>
+                            </div>
+                            <!-- Flags (3 bits) -->
+                            <div onclick="inspectHeaderField('flags')" id="field-flags" class="bit-cell col-span-3 bg-amber-950/70 border border-amber-700/80 text-amber-300 p-2.5 rounded text-center cursor-pointer font-bold hover:bg-amber-900">
+                                <div class="text-[10px] text-amber-400/80 uppercase">Flags</div>
+                                <div id="val-flags">DF=1, MF=0</div>
+                            </div>
+                            <!-- Fragment Offset (13 bits) -->
+                            <div onclick="inspectHeaderField('frag_offset')" id="field-frag_offset" class="bit-cell col-span-13 bg-orange-950/70 border border-orange-700/80 text-orange-300 p-2.5 rounded text-center cursor-pointer font-bold hover:bg-orange-900">
+                                <div class="text-[10px] text-orange-400/80 uppercase">Fragment Offset</div>
+                                <div id="val-frag_offset">0</div>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Word 2 (Bytes 8-11) -->
+                        <div class="grid grid-cols-32 gap-1 font-mono text-xs">
+                            <!-- Time to Live (8 bits) -->
+                            <div onclick="inspectHeaderField('ttl')" id="field-ttl" class="bit-cell col-span-8 bg-rose-950/70 border border-rose-700/80 text-rose-300 p-2.5 rounded text-center cursor-pointer font-bold hover:bg-rose-900">
+                                <div class="text-[10px] text-rose-400/80 uppercase">TTL (Time to Live)</div>
+                                <div id="val-ttl">64 Salto(s)</div>
+                            </div>
+                            <!-- Protocol (8 bits) -->
+                            <div onclick="inspectHeaderField('protocol')" id="field-protocol" class="bit-cell col-span-8 bg-emerald-950/70 border border-emerald-700/80 text-emerald-300 p-2.5 rounded text-center cursor-pointer font-bold hover:bg-emerald-900">
+                                <div class="text-[10px] text-emerald-400/80 uppercase">Protocolo L4</div>
+                                <div id="val-protocol">TCP (6)</div>
+                            </div>
+                            <!-- Header Checksum (16 bits) -->
+                            <div onclick="inspectHeaderField('checksum')" id="field-checksum" class="bit-cell col-span-16 bg-slate-800 border border-slate-700 text-slate-300 p-2.5 rounded text-center cursor-pointer font-bold hover:bg-slate-700">
+                                <div class="text-[10px] text-slate-400 uppercase">Header Checksum</div>
+                                <div id="val-checksum">0xB4C2 (Válido)</div>
+                            </div>
+                        </div>
+
+                        <!-- Row 4: Word 3 (Bytes 12-15) -->
+                        <div class="grid grid-cols-32 gap-1 font-mono text-xs">
+                            <!-- Source IP Address (32 bits) -->
+                            <div onclick="inspectHeaderField('src_ip')" id="field-src_ip" class="bit-cell col-span-32 bg-cyan-950/40 border border-cyan-600/70 text-cyan-200 p-2.5 rounded text-center cursor-pointer font-bold hover:bg-cyan-900/60">
+                                <div class="text-[10px] text-cyan-400 uppercase">Source IP Address (Dirección IP Origen) [32 Bits]</div>
+                                <div id="val-src_ip" class="text-sm tracking-widest text-cyan-300">192.168.1.45</div>
+                            </div>
+                        </div>
+
+                        <!-- Row 5: Word 4 (Bytes 16-19) -->
+                        <div class="grid grid-cols-32 gap-1 font-mono text-xs">
+                            <!-- Destination IP Address (32 bits) -->
+                            <div onclick="inspectHeaderField('dst_ip')" id="field-dst_ip" class="bit-cell col-span-32 bg-emerald-950/40 border border-emerald-600/70 text-emerald-200 p-2.5 rounded text-center cursor-pointer font-bold hover:bg-emerald-900/60">
+                                <div class="text-[10px] text-emerald-400 uppercase">Destination IP Address (Dirección IP Destino) [32 Bits]</div>
+                                <div id="val-dst_ip" class="text-sm tracking-widest text-emerald-300">142.250.190.46</div>
+                            </div>
+                        </div>
+
+                        <!-- Row 6: Payload Data -->
+                        <div class="grid grid-cols-32 gap-1 font-mono text-xs">
+                            <div onclick="inspectHeaderField('payload')" id="field-payload" class="bit-cell col-span-32 bg-slate-950 border border-dashed border-slate-700 text-slate-400 p-3 rounded text-center cursor-pointer hover:border-cyan-500">
+                                <div class="text-[10px] uppercase text-slate-500">Payload / Carga Útil (Encabezado L4 + Datos de Aplicación)</div>
+                                <div id="val-payload" class="text-xs text-emerald-400/90 truncate">TCP SrcPort: 54120 ➔ DstPort: 443 [SYN] Seq=0</div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Synchronized Hex Dump View -->
+                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-mono text-slate-400 flex items-center gap-1.5">
+                                <i data-lucide="terminal" class="w-3.5 h-3.5 text-cyan-400"></i> Hex Dump Sincronizado (Raw Bytes Payload)
+                            </span>
+                            <span class="text-[10px] font-mono text-slate-500">Offset: 0x0000 - 20 Bytes Header</span>
+                        </div>
+                        <div id="hex-dump-container" class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-xs leading-relaxed text-slate-300 overflow-x-auto flex flex-wrap gap-2">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Side Detail Inspector Card -->
+                <div class="lg:col-span-4 bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-4 shadow-xl" id="header-inspector-panel">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- TAB 3: COMPARATIVA IPV4 VS IPV6            -->
+        <!-- ========================================== -->
+        <section id="tab-v4v6" class="tab-content hidden space-y-8">
+            <div class="bg-gradient-to-r from-slate-900 to-slate-850 p-6 rounded-2xl border border-slate-800">
+                <h3 class="text-2xl font-bold text-white flex items-center gap-2 mb-2">
+                    <i data-lucide="git-compare" class="text-cyan-400 w-6 h-6"></i>
+                    Evolución de Arquitectura: IPv4 vs IPv6
+                </h3>
+                <p class="text-sm text-slate-300 leading-relaxed max-w-4xl">
+                    IPv6 no solo amplía el espacio de direcciones de 32 bits a 128 bits para solucionar el agotamiento de direcciones; también simplifica drásticamente la estructura del encabezado a un tamaño fijo de <strong>40 bytes</strong> para acelerar el procesamiento en los routers de núcleo.
+                </p>
+            </div>
+
+            <!-- Header Diagrams Side by Side -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- IPv4 Header Summary -->
+                <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-cyan-400"></span>
+                            <h4 class="font-bold text-base text-white">Cabecera IPv4 (Variable 20-60 Bytes)</h4>
+                        </div>
+                        <span class="text-xs font-mono bg-cyan-950 text-cyan-300 border border-cyan-800 px-2 py-0.5 rounded">14 Campos</span>
+                    </div>
+
+                    <div class="space-y-2 font-mono text-xs">
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-slate-400 grid grid-cols-4 gap-2 text-center">
+                            <span class="bg-cyan-950 text-cyan-300 p-1.5 rounded">Version</span>
+                            <span class="bg-indigo-950 text-indigo-300 p-1.5 rounded">IHL</span>
+                            <span class="bg-slate-800 p-1.5 rounded">DSCP/ECN</span>
+                            <span class="bg-purple-950 text-purple-300 p-1.5 rounded">Total Len</span>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-slate-400 grid grid-cols-3 gap-2 text-center">
+                            <span class="bg-blue-950 text-blue-300 p-1.5 rounded">Identification</span>
+                            <span class="bg-amber-950 text-amber-300 p-1.5 rounded">Flags</span>
+                            <span class="bg-orange-950 text-orange-300 p-1.5 rounded">Frag Offset</span>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-slate-400 grid grid-cols-3 gap-2 text-center">
+                            <span class="bg-rose-950 text-rose-300 p-1.5 rounded">TTL</span>
+                            <span class="bg-emerald-950 text-emerald-300 p-1.5 rounded">Protocol</span>
+                            <span class="bg-slate-800 text-slate-400 p-1.5 rounded border border-rose-500/40 text-rose-300">Checksum ★</span>
+                        </div>
+                        <div class="bg-cyan-950/40 p-2.5 rounded-lg border border-cyan-700/60 text-cyan-300 text-center font-bold">
+                            Source IP Address (32 Bits / 4 Bytes)
+                        </div>
+                        <div class="bg-emerald-950/40 p-2.5 rounded-lg border border-emerald-700/60 text-emerald-300 text-center font-bold">
+                            Destination IP Address (32 Bits / 4 Bytes)
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-400">★ El Checksum se recalcula en cada salto porque el TTL cambia, ralentizando el enrutamiento hardware.</p>
+                </div>
+
+                <!-- IPv6 Header Summary -->
+                <div class="bg-slate-900 p-5 rounded-2xl border border-slate-800 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                            <h4 class="font-bold text-base text-white">Cabecera IPv6 (Fija 40 Bytes)</h4>
+                        </div>
+                        <span class="text-xs font-mono bg-emerald-950 text-emerald-300 border border-emerald-800 px-2 py-0.5 rounded">8 Campos Solamente</span>
+                    </div>
+
+                    <div class="space-y-2 font-mono text-xs">
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-slate-400 grid grid-cols-4 gap-2 text-center">
+                            <span class="bg-emerald-950 text-emerald-300 p-1.5 rounded">Version (6)</span>
+                            <span class="bg-slate-800 p-1.5 rounded col-span-2">Traffic Class</span>
+                            <span class="bg-purple-950 text-purple-300 p-1.5 rounded">Flow Label</span>
+                        </div>
+                        <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-slate-400 grid grid-cols-3 gap-2 text-center">
+                            <span class="bg-purple-950 text-purple-300 p-1.5 rounded">Payload Length</span>
+                            <span class="bg-emerald-950 text-emerald-300 p-1.5 rounded">Next Header</span>
+                            <span class="bg-rose-950 text-rose-300 p-1.5 rounded">Hop Limit</span>
+                        </div>
+                        <div class="bg-cyan-950/40 p-2.5 rounded-lg border border-cyan-700/60 text-cyan-300 text-center font-bold">
+                            Source IPv6 Address (128 Bits / 16 Bytes)
+                        </div>
+                        <div class="bg-emerald-950/40 p-2.5 rounded-lg border border-emerald-700/60 text-emerald-300 text-center font-bold">
+                            Destination IPv6 Address (128 Bits / 16 Bytes)
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-400 font-normal">✔ <strong>Sin Checksum de cabecera:</strong> Se delega la integridad a L2 y L4.<br>✔ <strong>Sin campos de fragmentación:</strong> Se gestiona mediante Extension Headers opcionales.</p>
+                </div>
+            </div>
+
+            <!-- Comparison Table -->
+            <div class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-xl">
+                <div class="p-4 border-b border-slate-800 bg-slate-900/80 font-bold text-white flex items-center gap-2">
+                    <i data-lucide="table" class="w-4 h-4 text-cyan-400"></i> Tabla Comparativa Detallada
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-800 bg-slate-950 text-slate-400 font-mono">
+                                <th class="p-4">Característica</th>
+                                <th class="p-4 text-cyan-400">IPv4</th>
+                                <th class="p-4 text-emerald-400">IPv6</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800 text-slate-300">
+                            <tr class="hover:bg-slate-850/50">
+                                <td class="p-4 font-semibold text-white">Tamaño de Dirección</td>
+                                <td class="p-4 font-mono">32 bits (4 Bytes)<br><span class="text-slate-500">Ej: 192.168.1.1</span></td>
+                                <td class="p-4 font-mono">128 bits (16 Bytes)<br><span class="text-slate-500">Ej: 2001:db8::8a2e:370:7334</span></td>
+                            </tr>
+                            <tr class="hover:bg-slate-850/50">
+                                <td class="p-4 font-semibold text-white">Espacio Total de Direcciones</td>
+                                <td class="p-4 font-mono text-cyan-300">~4.29 mil millones (4.3 × 10⁹)</td>
+                                <td class="p-4 font-mono text-emerald-300">~3.4 × 10³⁸ (340 sextillones)</td>
+                            </tr>
+                            <tr class="hover:bg-slate-850/50">
+                                <td class="p-4 font-semibold text-white">Tamaño de Cabecera</td>
+                                <td class="p-4 font-mono">Variable (20 a 60 bytes)</td>
+                                <td class="p-4 font-mono">Fijo (40 bytes exactos)</td>
+                            </tr>
+                            <tr class="hover:bg-slate-850/50">
+                                <td class="p-4 font-semibold text-white">Checksum de Red</td>
+                                <td class="p-4">Sí (Recalculado por cada router)</td>
+                                <td class="p-4">No existe en L3 (Mejora rendimiento)</td>
+                            </tr>
+                            <tr class="hover:bg-slate-850/50">
+                                <td class="p-4 font-semibold text-white">Fragmentación de Paquetes</td>
+                                <td class="p-4">Realizada por Routers y Host emisor</td>
+                                <td class="p-4">Únicamente por Host emisor (PMTUD)</td>
+                            </tr>
+                            <tr class="hover:bg-slate-850/50">
+                                <td class="p-4 font-semibold text-white">Configuración de Dirección</td>
+                                <td class="p-4">Manual o vía DHCPv4</td>
+                                <td class="p-4">Auto-configuración Stateless (SLAAC) / DHCPv6</td>
+                            </tr>
+                            <tr class="hover:bg-slate-850/50">
+                                <td class="p-4 font-semibold text-white">Soporte NAT</td>
+                                <td class="p-4">Indispensable debido a escasez de IPs</td>
+                                <td class="p-4">Innecesario (Cada dispositivo tiene IP pública)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- TAB 4: SIMULADORES INTERACTIVOS            -->
+        <!-- ========================================== -->
+        <section id="tab-simulators" class="tab-content hidden space-y-8">
+            <!-- Simulator Sub-tabs -->
+            <div class="flex border-b border-slate-800 space-x-4">
+                <button onclick="switchSubSim('ttl')" id="subsim-btn-ttl" class="pb-3 text-sm font-bold text-cyan-400 border-b-2 border-cyan-400 flex items-center gap-2">
+                    <i data-lucide="route" class="w-4 h-4"></i> Simulador A: TTL &amp; Visual Traceroute
+                </button>
+                <button onclick="switchSubSim('frag')" id="subsim-btn-frag" class="pb-3 text-sm font-bold text-slate-400 hover:text-slate-200 flex items-center gap-2">
+                    <i data-lucide="scissors" class="w-4 h-4"></i> Simulador B: Fragmentación IP y MTU
+                </button>
+            </div>
+
+            <!-- SIMULATOR A: TTL & ROUTING (TRACEROUTE) -->
+            <div id="subsim-ttl" class="space-y-6">
+                <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-4">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                                <i data-lucide="activity" class="text-rose-400 w-5 h-5"></i>
+                                Control de TTL (Time To Live) &amp; Descarte en Routers
+                            </h3>
+                            <p class="text-xs text-slate-400">Ajusta el TTL inicial y simula el envío del paquete. En cada router el TTL disminuye 1 unidad. Si llega a 0, el router descarta el paquete y devuelve un mensaje ICMP Time Exceeded.</p>
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="flex items-center gap-4 bg-slate-950 p-3 rounded-xl border border-slate-800">
+                            <div class="flex items-center gap-2">
+                                <label class="text-xs font-mono text-slate-300">TTL Inicial:</label>
+                                <input type="range" id="ttl-slider" min="1" max="6" value="3" oninput="updateTTLSliderValue(this.value)" class="w-24 accent-cyan-500 cursor-pointer">
+                                <span id="ttl-slider-val" class="font-mono text-sm font-bold text-cyan-400 bg-cyan-950 px-2 py-0.5 rounded border border-cyan-800">3</span>
+                            </div>
+                            <button onclick="runTTLSimulation()" id="btn-run-ttl" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold px-4 py-2 rounded-lg text-xs font-mono flex items-center gap-1.5 shadow-lg transition">
+                                <i data-lucide="play" class="w-3.5 h-3.5"></i> Enviar Paquete
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Topology Visualization Map -->
+                    <div class="bg-slate-950 p-6 rounded-xl border border-slate-800 relative overflow-hidden space-y-8">
+                        <div class="flex items-center justify-between relative z-10 overflow-x-auto py-4">
+
+                            <!-- Source Host -->
+                            <div id="node-source" class="flex flex-col items-center min-w-[90px]">
+                                <div class="w-12 h-12 rounded-xl bg-slate-900 border-2 border-cyan-500 flex items-center justify-center text-cyan-400 shadow-md">
+                                    <i data-lucide="laptop" class="w-6 h-6"></i>
+                                </div>
+                                <span class="text-xs font-bold text-white mt-2">PC Origen</span>
+                                <span class="text-[10px] font-mono text-slate-400">192.168.1.45</span>
+                            </div>
+
+                            <!-- Router 1 -->
+                            <div id="node-r1" class="flex flex-col items-center min-w-[90px] opacity-80">
+                                <div class="w-10 h-10 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-300 shadow-md transition-all">
+                                    <i data-lucide="router" class="w-5 h-5"></i>
+                                </div>
+                                <span class="text-xs font-semibold text-slate-300 mt-2">Router 1</span>
+                                <span class="text-[10px] font-mono text-slate-500">192.168.1.1</span>
+                            </div>
+
+                            <!-- Router 2 -->
+                            <div id="node-r2" class="flex flex-col items-center min-w-[90px] opacity-80">
+                                <div class="w-10 h-10 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-300 shadow-md transition-all">
+                                    <i data-lucide="router" class="w-5 h-5"></i>
+                                </div>
+                                <span class="text-xs font-semibold text-slate-300 mt-2">Router 2</span>
+                                <span class="text-[10px] font-mono text-slate-500">10.200.4.1</span>
+                            </div>
+
+                            <!-- Router 3 -->
+                            <div id="node-r3" class="flex flex-col items-center min-w-[90px] opacity-80">
+                                <div class="w-10 h-10 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-300 shadow-md transition-all">
+                                    <i data-lucide="router" class="w-5 h-5"></i>
+                                </div>
+                                <span class="text-xs font-semibold text-slate-300 mt-2">Router 3</span>
+                                <span class="text-[10px] font-mono text-slate-500">185.12.3.1</span>
+                            </div>
+
+                            <!-- Router 4 -->
+                            <div id="node-r4" class="flex flex-col items-center min-w-[90px] opacity-80">
+                                <div class="w-10 h-10 rounded-full bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-300 shadow-md transition-all">
+                                    <i data-lucide="router" class="w-5 h-5"></i>
+                                </div>
+                                <span class="text-xs font-semibold text-slate-300 mt-2">Router 4</span>
+                                <span class="text-[10px] font-mono text-slate-500">80.23.4.1</span>
+                            </div>
+
+                            <!-- Destination Server -->
+                            <div id="node-dest" class="flex flex-col items-center min-w-[90px]">
+                                <div class="w-12 h-12 rounded-xl bg-slate-900 border-2 border-emerald-500 flex items-center justify-center text-emerald-400 shadow-md">
+                                    <i data-lucide="server" class="w-6 h-6"></i>
+                                </div>
+                                <span class="text-xs font-bold text-white mt-2">Servidor Web</span>
+                                <span class="text-[10px] font-mono text-slate-400">142.250.190.46</span>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Live Terminal Output Console -->
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs space-y-2">
+                        <div class="flex items-center justify-between text-slate-500 border-b border-slate-800 pb-2">
+                            <span>Console: Traceroute Output Terminal</span>
+                            <span id="ttl-status-badge" class="text-cyan-400">Listo</span>
+                        </div>
+                        <div id="ttl-terminal-log" class="h-32 overflow-y-auto space-y-1 text-slate-300 font-mono">
+                            <div class="text-slate-500">&gt; Haz clic en "Enviar Paquete" para iniciar el rastreo de ruta...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SIMULATOR B: FRAGMENTATION & MTU -->
+            <div id="subsim-frag" class="hidden space-y-6">
+                <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="scissors" class="text-amber-400 w-5 h-5"></i>
+                            Calculador y Desglosador de Fragmentación IP
+                        </h3>
+                        <p class="text-xs text-slate-400">Cuando un datagrama IP supera la MTU (Maximum Transmission Unit) de un enlace físico, se divide en múltiples fragmentos. El Offset se mide en bloques de 8 bytes (64 bits).</p>
+                    </div>
+
+                    <!-- Inputs Panel -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-950 p-4 rounded-xl border border-slate-800">
+                        <div class="space-y-1">
+                            <label class="text-xs font-mono text-slate-300">Tamaño Datagrama Total (Bytes):</label>
+                            <input type="number" id="frag-size-input" value="4000" min="100" max="9000" oninput="calculateFragmentation()" class="w-full bg-slate-900 text-cyan-300 font-mono text-xs p-2.5 rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-500">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-mono text-slate-300">MTU del Enlace (Bytes):</label>
+                            <select id="frag-mtu-input" onchange="calculateFragmentation()" class="w-full bg-slate-900 text-cyan-300 font-mono text-xs p-2.5 rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-500">
+                                <option value="1500">1500 B (Ethernet Estándar)</option>
+                                <option value="1492">1492 B (PPPoE / DSL)</option>
+                                <option value="576">576 B (Mínimo IPv4 Garantizado)</option>
+                                <option value="1000">1000 B (Enlace Personalizado)</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs font-mono text-slate-300">Flag DF (Don't Fragment):</label>
+                            <select id="frag-df-input" onchange="calculateFragmentation()" class="w-full bg-slate-900 text-cyan-300 font-mono text-xs p-2.5 rounded-lg border border-slate-700 focus:outline-none focus:border-cyan-500">
+                                <option value="0">DF = 0 (Permitir Fragmentación)</option>
+                                <option value="1">DF = 1 (Prohibir Fragmentar)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Calculation Summary Banner -->
+                    <div id="frag-summary-banner" class="bg-slate-950 p-4 rounded-xl border border-cyan-800 text-xs font-mono flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <!-- Populated via JS -->
+                    </div>
+
+                    <!-- Fragment Breakdown Cards Container -->
+                    <div id="frag-cards-container" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ========================================== -->
+        <!-- TAB 5: CASOS REALES Y ESCENARIOS           -->
+        <!-- ========================================== -->
+        <section id="tab-scenarios" class="tab-content hidden space-y-8">
+            <div class="bg-gradient-to-r from-slate-900 to-slate-850 p-6 rounded-2xl border border-slate-800">
+                <h3 class="text-2xl font-bold text-white flex items-center gap-2 mb-2">
+                    <i data-lucide="workflow" class="text-cyan-400 w-6 h-6"></i>
+                    Casos Prácticos e Interacción de Protocolos
+                </h3>
+                <p class="text-sm text-slate-300">Selecciona un escenario de la vida real para entender paso a paso cómo interactúa el protocolo IP con TCP, UDP, DNS, ARP y NAT.</p>
+            </div>
+
+            <!-- Scenario Selector Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <button onclick="selectScenario('web')" id="scen-btn-web" class="scen-card p-4 rounded-xl border border-cyan-500 bg-slate-900 text-left hover:border-cyan-400 transition space-y-2">
+                    <div class="text-cyan-400"><i data-lucide="globe" class="w-6 h-6"></i></div>
+                    <div class="font-bold text-white text-sm">1. Navegación Web</div>
+                    <div class="text-xs text-slate-400">Petición HTTPS (DNS + ARP + IP + TCP)</div>
+                </button>
+                <button onclick="selectScenario('video')" id="scen-btn-video" class="scen-card p-4 rounded-xl border border-slate-800 bg-slate-900 text-left hover:border-cyan-400 transition space-y-2">
+                    <div class="text-purple-400"><i data-lucide="video" class="w-6 h-6"></i></div>
+                    <div class="font-bold text-white text-sm">2. Videollamada / Live</div>
+                    <div class="text-xs text-slate-400">Streaming en Tiempo Real (IP + UDP)</div>
+                </button>
+                <button onclick="selectScenario('ping')" id="scen-btn-ping" class="scen-card p-4 rounded-xl border border-slate-800 bg-slate-900 text-left hover:border-cyan-400 transition space-y-2">
+                    <div class="text-rose-400"><i data-lucide="terminal" class="w-6 h-6"></i></div>
+                    <div class="font-bold text-white text-sm">3. Diagnóstico Ping</div>
+                    <div class="text-xs text-slate-400">Mensajería ICMP Echo &amp; Respuestas</div>
+                </button>
+                <button onclick="selectScenario('nat')" id="scen-btn-nat" class="scen-card p-4 rounded-xl border border-slate-800 bg-slate-900 text-left hover:border-cyan-400 transition space-y-2">
+                    <div class="text-emerald-400"><i data-lucide="router" class="w-6 h-6"></i></div>
+                    <div class="font-bold text-white text-sm">4. Router Doméstico NAT</div>
+                    <div class="text-xs text-slate-400">Traducción IP Privada ➔ Pública</div>
+                </button>
+            </div>
+
+            <!-- Scenario Step-by-Step Display Panel -->
+            <div id="scenario-display-panel" class="bg-slate-900 p-6 rounded-2xl border border-slate-800 space-y-6 shadow-xl">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800 bg-slate-900 py-6 text-center text-xs text-slate-500 font-mono">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>IP Protocol Inspector — Herramienta Didáctica de Redes</div>
+            <div class="flex items-center gap-4 text-slate-400">
+                <span>RFC 791 (IPv4)</span>
+                <span>•</span>
+                <span>RFC 8200 (IPv6)</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // ==========================================
+        // MAIN NAVIGATION ENGINE (FIXED TAB SWITCHER)
+        // ==========================================
+
+        const TABS = ['encapsulation', 'header', 'v4v6', 'simulators', 'scenarios'];
+
+        function switchTab(targetTab) {
+            if (!TABS.includes(targetTab)) return;
+
+            TABS.forEach(tabId => {
+                const section = document.getElementById(`tab-${tabId}`);
+                const navBtn = document.getElementById(`nav-${tabId}`);
+                const mobNavBtn = document.getElementById(`mob-nav-${tabId}`);
+
+                if (tabId === targetTab) {
+                    // Show target section
+                    if (section) section.classList.remove('hidden');
+
+                    // Active styles for Desktop Nav
+                    if (navBtn) {
+                        navBtn.className = "tab-btn px-3.5 py-1.5 rounded-lg flex items-center gap-2 text-cyan-400 bg-slate-800 border border-cyan-500/40 shadow-sm transition";
+                        navBtn.setAttribute('aria-selected', 'true');
+                    }
+
+                    // Active styles for Mobile Nav
+                    if (mobNavBtn) {
+                        mobNavBtn.className = "tab-btn-mob flex-shrink-0 px-3 py-1.5 rounded-lg text-cyan-400 bg-slate-800 border border-cyan-500/40";
+                    }
+                } else {
+                    // Hide other sections
+                    if (section) section.classList.add('hidden');
+
+                    // Inactive styles for Desktop Nav
+                    if (navBtn) {
+                        navBtn.className = "tab-btn px-3.5 py-1.5 rounded-lg flex items-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-900 transition";
+                        navBtn.setAttribute('aria-selected', 'false');
+                    }
+
+                    // Inactive styles for Mobile Nav
+                    if (mobNavBtn) {
+                        mobNavBtn.className = "tab-btn-mob flex-shrink-0 px-3 py-1.5 rounded-lg text-slate-400";
+                    }
+                }
+            });
+
+            // Re-render Lucide icons
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
+        }
+
+        // ==========================================
+        // DATA MODELS & PRESETS
+        // ==========================================
+
+        const HEADER_PRESETS = {
+            https: {
+                name: "Petición HTTPS (TCP Port 443)",
+                version: 4,
+                ihl: 5,
+                dscp: 0,
+                ecn: 0,
+                total_len: 54,
+                identification: 15007,
+                flags: { res: 0, df: 1, mf: 0 },
+                frag_offset: 0,
+                ttl: 64,
+                protocol: 6, // TCP
+                protocol_name: "TCP (6)",
+                checksum: "0xB4C2",
+                src_ip: "192.168.1.45",
+                dst_ip: "142.250.190.46",
+                payload: "TCP SrcPort: 54120 ➔ DstPort: 443 [SYN] Seq=0 Win=65535 MSS=1460",
+                hex_bytes: ["45", "00", "00", "36", "3A", "9F", "40", "00", "40", "06", "B4", "C2", "C0", "A8", "01", "2D", "8E", "FA", "BE", "2E"]
+            },
+            dns: {
+                name: "Consulta DNS (UDP Port 53)",
+                version: 4,
+                ihl: 5,
+                dscp: 0,
+                ecn: 0,
+                total_len: 60,
+                identification: 48210,
+                flags: { res: 0, df: 0, mf: 0 },
+                frag_offset: 0,
+                ttl: 128,
+                protocol: 17, // UDP
+                protocol_name: "UDP (17)",
+                checksum: "0x8A1E",
+                src_ip: "192.168.1.45",
+                dst_ip: "8.8.8.8",
+                payload: "UDP SrcPort: 61234 ➔ DstPort: 53 | DNS Query: A? google.com",
+                hex_bytes: ["45", "00", "00", "3C", "BC", "B2", "00", "00", "80", "11", "8A", "1E", "C0", "A8", "01", "2D", "08", "08", "08", "08"]
+            },
+            icmp: {
+                name: "Ping Echo Request (ICMP)",
+                version: 4,
+                ihl: 5,
+                dscp: 0,
+                ecn: 0,
+                total_len: 84,
+                identification: 22104,
+                flags: { res: 0, df: 1, mf: 0 },
+                frag_offset: 0,
+                ttl: 64,
+                protocol: 1, // ICMP
+                protocol_name: "ICMP (1)",
+                checksum: "0x3F91",
+                src_ip: "10.0.0.12",
+                dst_ip: "1.1.1.1",
+                payload: "ICMP Type 8 (Echo Request) Identifier=0x1A4F Sequence=1 Data=32B",
+                hex_bytes: ["45", "00", "00", "54", "56", "58", "40", "00", "40", "01", "3F", "91", "0A", "00", "00", "0C", "01", "01", "01", "01"]
+            },
+            frag1: {
+                name: "Paquete Fragmentado (Fragmento 1)",
+                version: 4,
+                ihl: 5,
+                dscp: 0,
+                ecn: 0,
+                total_len: 1500,
+                identification: 19042,
+                flags: { res: 0, df: 0, mf: 1 },
+                frag_offset: 0,
+                ttl: 64,
+                protocol: 6,
+                protocol_name: "TCP (6)",
+                checksum: "0x12A4",
+                src_ip: "192.168.1.45",
+                dst_ip: "185.12.3.1",
+                payload: "Fragmento 1 de 3 | Datos útiles: 1480 Bytes (Offset=0)",
+                hex_bytes: ["45", "00", "05", "DC", "4A", "62", "20", "00", "40", "06", "12", "A4", "C0", "A8", "01", "2D", "B9", "0C", "03", "01"]
+            },
+            frag2: {
+                name: "Paquete Fragmentado (Fragmento 2)",
+                version: 4,
+                ihl: 5,
+                dscp: 0,
+                ecn: 0,
+                total_len: 1020,
+                identification: 19042,
+                flags: { res: 0, df: 0, mf: 0 },
+                frag_offset: 185, // 185 * 8 = 1480 Bytes
+                ttl: 64,
+                protocol: 6,
+                protocol_name: "TCP (6)",
+                checksum: "0x4F12",
+                src_ip: "192.168.1.45",
+                dst_ip: "185.12.3.1",
+                payload: "Fragmento 2 de 2 (Final) | Datos útiles: 1000 Bytes (Offset=1480B)",
+                hex_bytes: ["45", "00", "03", "FC", "4A", "62", "00", "B9", "40", "06", "4F", "12", "C0", "A8", "01", "2D", "B9", "0C", "03", "01"]
+            }
+        };
+
+        const FIELD_DETAILS = {
+            version: {
+                title: "Version (Versión del Protocolo)",
+                bits: "4 Bits (0-3)",
+                desc: "Identifica la versión del protocolo IP utilizada para empaquetar el datagrama.",
+                example: "4 = IPv4, 6 = IPv6",
+                impact: "Si un router no soporta la versión especificada en este campo, descarta el paquete inmediatamente."
+            },
+            ihl: {
+                title: "Internet Header Length (IHL)",
+                bits: "4 Bits (4-7)",
+                desc: "Especifica la longitud de la cabecera IP medida en palabras de 32 bits (4 bytes).",
+                example: "Valor 5 = 5 × 4 = 20 Bytes (Sin opciones). Máximo valor 15 = 60 Bytes.",
+                impact: "Indica al router exactamente dónde termina la cabecera IP y dónde comienza la carga útil (payload)."
+            },
+            dscp: {
+                title: "Differentiated Services Code Point (DSCP)",
+                bits: "6 Bits (8-13)",
+                desc: "Utilizado para Calidad de Servicio (QoS). Clasifica el tipo de tráfico (voz, vídeo, datos en segundo plano).",
+                example: "0x00 (Best Effort), 46 (Expedited Forwarding para VoIP).",
+                impact: "Los routers de red priorizan la cola de transmisión según este valor durante congestiones."
+            },
+            ecn: {
+                title: "Explicit Congestion Notification (ECN)",
+                bits: "2 Bits (14-15)",
+                desc: "Permite a los routers notificar congestión en la red sin necesidad de descartar paquetes.",
+                example: "00 (No capaz), 11 (Congestión Encontrada - CE).",
+                impact: "Ayuda a TCP a reducir el ancho de banda proactivamente antes de sufrir pérdida de paquetes."
+            },
+            total_len: {
+                title: "Total Length (Longitud Total)",
+                bits: "16 Bits (16-31)",
+                desc: "Define el tamaño total del datagrama IP completo (Cabecera + Payload) medido en Bytes.",
+                example: "Mínimo: 20 Bytes (Solo cabecera). Máximo teórico: 65,535 Bytes.",
+                impact: "Al restar el IHL (en bytes) a este valor, el receptor calcula el tamaño exacto de la carga útil L4."
+            },
+            identification: {
+                title: "Identification (ID de Fragmento)",
+                bits: "16 Bits (32-47)",
+                desc: "Un identificador único asignado por el emisor para agrupar todos los fragmentos que pertenecen al mismo datagrama original.",
+                example: "0x3A9F (15007)",
+                impact: "Permite al host receptor reensamblar correctamente los fragmentos desordenados."
+            },
+            flags: {
+                title: "Flags (Banderas de Control)",
+                bits: "3 Bits (48-50)",
+                desc: "Tres bits de control: Bit 0 (Reservado = 0), Bit 1 (DF = Don't Fragment), Bit 2 (MF = More Fragments).",
+                example: "DF=1 (No fragmentar), MF=1 (Existen más fragmentos a continuación).",
+                impact: "Si DF=1 y el paquete supera la MTU del enlace, el router lo descarta y envía un error ICMP."
+            },
+            frag_offset: {
+                title: "Fragment Offset (Desplazamiento)",
+                bits: "13 Bits (51-63)",
+                desc: "Indica la posición relativa de la carga útil de este fragmento respecto al datagrama original, en unidades de 8 Bytes (64 bits).",
+                example: "Valor 185 = 185 × 8 = 1480 Bytes de desplazamiento.",
+                impact: "El host de destino usa este número para colocar los datos en el buffer de memoria en el orden exacto."
+            },
+            ttl: {
+                title: "Time to Live (TTL / Tiempo de Vida)",
+                bits: "8 Bits (64-71)",
+                desc: "Contador de saltos máximo. Cada router por el que pasa el paquete decrementa este valor en 1.",
+                example: "Valores iniciales típicos: 64 (Linux/Mac), 128 (Windows).",
+                impact: "Evita que paquetes huérfanos o con bucles de enrutamiento circulen infinitamente saturando la red. Si llega a 0, se descarta."
+            },
+            protocol: {
+                title: "Protocol (Protocolo de Capa Superior)",
+                bits: "8 Bits (72-79)",
+                desc: "Indica a qué protocolo de Capa de Transporte (L4) o gestión debe entregarse el payload.",
+                example: "1 = ICMP, 6 = TCP, 17 = UDP, 89 = OSPF.",
+                impact: "Permite la demultiplexación en el sistema operativo receptor para derivar el paquete a la pila adecuada."
+            },
+            checksum: {
+                title: "Header Checksum (Suma de Comprobación)",
+                bits: "16 Bits (80-95)",
+                desc: "Suma de comprobación de errores dedicada exclusivamente a verificar la integridad de la cabecera IP.",
+                example: "0xB4C2",
+                impact: "Como el TTL cambia en cada salto, cada router DEBE recalcular este checksum. Si la suma falla, el paquete se descarta."
+            },
+            src_ip: {
+                title: "Source IP Address (Dirección IP Origen)",
+                bits: "32 Bits (96-127)",
+                desc: "Dirección IPv4 lógica de 32 bits del nodo que originó el paquete.",
+                example: "192.168.1.45 (Cuatro octetos decimales separados por puntos).",
+                impact: "Utilizada por los receptores y servidores para saber a dónde responder los paquetes devueltos."
+            },
+            dst_ip: {
+                title: "Destination IP Address (Dirección IP Destino)",
+                bits: "32 Bits (128-159)",
+                desc: "Dirección IPv4 lógica de 32 bits del nodo receptor final.",
+                example: "142.250.190.46 (Servidor Web Destino).",
+                impact: "Los routers examinan este campo en su tabla de enrutamiento para determinar la interfaz de salida de cada salto."
+            },
+            payload: {
+                title: "Payload / Data (Carga Útil Encapsulada)",
+                bits: "Variable (Total Length - IHL)",
+                desc: "Los datos transportados por IP. Contienen la cabecera L4 (TCP/UDP/ICMP) y los datos de aplicación.",
+                example: "Segmento TCP SYN, Consulta DNS UDP, etc.",
+                impact: "IP es agnóstico al contenido del payload; simplemente lo transporta sin modificar."
+            }
+        };
+
+        const ENCAPSULATION_DATA = {
+            app: {
+                title: "Capa de Aplicación (Layer 7 / 4 TCP/IP)",
+                protocols: "HTTP, HTTPS, DNS, SSH, FTP, SMTP",
+                desc: "Se generan los datos puros que el usuario o proceso desea transmitir. No contiene información de direcciones de red ni puertos todavía.",
+                pdu: "Datos / Mensaje de Aplicación",
+                action: "Genera el payload original de negocio (ej. 'GET /index.html')."
+            },
+            transport: {
+                title: "Capa de Transporte (Layer 4 OSI)",
+                protocols: "TCP (Orientado a conexión) / UDP (Sin conexión)",
+                desc: "Añade una cabecera L4 con los puertos origen y destino para identificar las aplicaciones/procesos exactos en los hosts.",
+                pdu: "Segmento (TCP) o Datagrama (UDP)",
+                action: "Añade números de puerto (ej. SrcPort: 54120 ➔ DstPort: 443) y control de secuencia/flujo en TCP."
+            },
+            network: {
+                title: "Capa de Red - IP (Layer 3 OSI) ★",
+                protocols: "IPv4, IPv6, ICMP, IPsec",
+                desc: "Empaqueta el segmento L4 añadiendo la cabecera IP con la dirección IP Origen y Destino lógicas para permitir el enrutamiento interredes.",
+                pdu: "Datagrama IP / Paquete IP",
+                action: "Asigna direccionamiento lógico de red, TTL para evitar bucles y gestiona la fragmentación."
+            },
+            datalink: {
+                title: "Capa de Enlace de Datos (Layer 2 OSI)",
+                protocols: "Ethernet (802.3), Wi-Fi (802.11), PPP",
+                desc: "Envuelve el datagrama IP en una Trama física añadiendo direcciones MAC físicas para el salto inmediato dentro de la red local.",
+                pdu: "Trama (Frame)",
+                action: "Añade Cabecera Ethernet (MAC Origen, MAC Destino, EtherType=0x0800) y Trailer FCS para detección de errores de ruido."
+            }
+        };
+
+        // Active Preset & Selected Bitfield
+        let currentPreset = HEADER_PRESETS.https;
+        let selectedFieldKey = "version";
+
+        // ==========================================
+        // ENCAPSULATION ANIMATION ENGINE STATE
+        // ==========================================
+        const ENCAP_ANIM_STAGES = [
+            {
+                step: 1,
+                layer: "L7 - Capa de Aplicación",
+                pduName: "Datos de Aplicación (Payload)",
+                totalBytes: 100,
+                payloadBytes: 100,
+                overheadBytes: 0,
+                l4Bytes: 0,
+                l3Bytes: 0,
+                l2Bytes: 0,
+                encapDesc: "El cliente web genera los datos de aplicación puros. En este ejemplo, una petición HTTP GET enviada al servidor.",
+                decapDesc: "La aplicación receptora (ej. NGINX o API Server) recibe la carga útil procesada sin ninguna cabecera de transporte o red.",
+                headersAdded: "Ninguna (Payload puro)",
+                details: {
+                    payload: "GET /api/v1/user HTTP/1.1 \\r\\nHost: api.ejemplo.com",
+                    addrs: "Origen: Proceso Cliente ➔ Destino: Proceso Servidor"
+                }
+            },
+            {
+                step: 2,
+                layer: "L4 - Capa de Transporte (TCP)",
+                pduName: "Segmento TCP",
+                totalBytes: 120,
+                payloadBytes: 100,
+                overheadBytes: 20,
+                l4Bytes: 20,
+                l3Bytes: 0,
+                l2Bytes: 0,
+                encapDesc: "TCP envuelve la carga útil con una cabecera de 20 bytes conteniendo puertos de comunicación y números de secuencia.",
+                decapDesc: "La pila TCP remueve la cabecera TCP (20B), verifica los puertos (Port 443) y reordena los segmentos en el búfer.",
+                headersAdded: "Cabecera TCP (20 Bytes)",
+                details: {
+                    l4Header: "Src Port: 54321 | Dst Port: 443 | Seq: 1001 | Flags: [PSH, ACK]",
+                    addrs: "Puerto Origen: 54321 ➔ Puerto Destino: 443"
+                }
+            },
+            {
+                step: 3,
+                layer: "L3 - Capa de Red (IPv4)",
+                pduName: "Datagrama IP / Paquete IP",
+                totalBytes: 140,
+                payloadBytes: 100,
+                overheadBytes: 40,
+                l4Bytes: 20,
+                l3Bytes: 20,
+                l2Bytes: 0,
+                encapDesc: "El Protocolo IP (L3) envuelve el Segmento TCP con una cabecera IPv4 de 20 bytes con direcciones IP lógicas origen y destino.",
+                decapDesc: "El kernel de red verifica la cabecera IP, valida la IP Destino local y remueve la cabecera de 20B para pasar el segmento a TCP.",
+                headersAdded: "Cabecera IPv4 (20 Bytes)",
+                details: {
+                    l3Header: "Ver: 4 | TTL: 64 | Proto: 6 (TCP) | Checksum: 0xB4C2",
+                    addrs: "Src IP: 192.168.1.15 ➔ Dst IP: 93.184.216.34"
+                }
+            },
+            {
+                step: 4,
+                layer: "L2 - Capa de Enlace de Datos (Ethernet II)",
+                pduName: "Trama Ethernet (Ethernet Frame)",
+                totalBytes: 158,
+                payloadBytes: 100,
+                overheadBytes: 58,
+                l4Bytes: 20,
+                l3Bytes: 20,
+                l2Bytes: 18,
+                encapDesc: "La tarjeta de red (NIC) añade una cabecera Ethernet de 14 bytes (MACs + EtherType) al inicio y un tráiler FCS/CRC-32 de 4 bytes al final.",
+                decapDesc: "La NIC física verifica la suma CRC-32 del tráiler FCS y la dirección MAC de destino. Si es correcto, remueve cabecera y tráiler L2.",
+                headersAdded: "Cabecera Ethernet (14B) + Tráiler FCS (4B)",
+                details: {
+                    l2Header: "Src MAC: 00:1a:2b:3c:4d:5e | Dst MAC: aa:bb:cc:00:11:22 | EtherType: 0x0800",
+                    l2Trailer: "FCS / CRC-32: 0x8F4A2C10",
+                    addrs: "MAC Origen ➔ MAC Destino del Siguiente Salto (Router Gateway)"
+                }
+            },
+            {
+                step: 5,
+                layer: "L1 - Capa Física (Transmisión de Bits)",
+                pduName: "Flujo de Bits (Bitstream)",
+                totalBytes: 158,
+                payloadBytes: 100,
+                overheadBytes: 58,
+                l4Bytes: 20,
+                l3Bytes: 20,
+                l2Bytes: 18,
+                encapDesc: "La Trama Ethernet completa se codifica en impulsos eléctricos u ópticos (ceros y unos) transmitidos por el cable de red o canal inalámbrico.",
+                decapDesc: "El receptor detecta la señal analógica del medio físico y la convierte a dígitos binarios almacenados en el buffer de la NIC.",
+                headersAdded: "Codificación de Señal Física (Bits 0/1)",
+                details: {
+                    bitstream: "01001000 01110100 01110100 01110000 00111010 00101111 00101111 01100001...",
+                    addrs: "Medio Físico: Cable UTP / Fibra Óptica / Espectro Radioeléctrico Wi-Fi"
+                }
+            }
+        ];
+
+        let animState = {
+            step: 1,
+            direction: 'encapsulate',
+            isPlaying: false,
+            timer: null,
+            speedMultiplier: 1.0
+        };
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+
+        document.addEventListener("DOMContentLoaded", () => {
+            // Render Lucide Icons
+            if (window.lucide) {
+                window.lucide.createIcons();
+            }
+
+            // Init Header Tab and default components
+            switchTab('encapsulation');
+            loadHeaderPreset("https");
+            selectEncapsulationLayer("network");
+            selectScenario("web");
+            calculateFragmentation();
+
+            // Init Encapsulation Animation Engine
+            renderEncapsulationAnimStage();
+        });
+
+        // ==========================================
+        // ENCAPSULATION ANIMATION ENGINE LOGIC
+        // ==========================================
+
+        function setAnimDirection(dir) {
+            if (animState.direction === dir) return;
+            animState.direction = dir;
+            
+            const btnEncap = document.getElementById("btn-dir-encap");
+            const btnDecap = document.getElementById("btn-dir-decap");
+
+            if (dir === 'encapsulate') {
+                if (btnEncap) btnEncap.className = "px-2.5 py-1 rounded-md text-cyan-400 bg-slate-800 font-bold transition flex items-center gap-1.5";
+                if (btnDecap) btnDecap.className = "px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5";
+                const indicator = document.getElementById("anim-flow-indicator");
+                if (indicator) indicator.innerText = "Flujo: Emisor (L7 ➔ L1)";
+            } else {
+                if (btnDecap) btnDecap.className = "px-2.5 py-1 rounded-md text-emerald-400 bg-slate-800 font-bold transition flex items-center gap-1.5";
+                if (btnEncap) btnEncap.className = "px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition flex items-center gap-1.5";
+                const indicator = document.getElementById("anim-flow-indicator");
+                if (indicator) indicator.innerText = "Flujo: Receptor (L1 ➔ L7)";
+            }
+
+            animState.step = (dir === 'encapsulate') ? 1 : 5;
+            pauseAnim();
+            renderEncapsulationAnimStage();
+        }
+
+        function toggleAnimPlay() {
+            if (animState.isPlaying) {
+                pauseAnim();
+            } else {
+                playAnim();
+            }
+        }
+
+        function playAnim() {
+            animState.isPlaying = true;
+            const icon = document.getElementById("icon-anim-play");
+            const text = document.getElementById("text-anim-play");
+            if (icon) icon.setAttribute("data-lucide", "pause");
+            if (text) text.innerText = "Pausa";
+            if (window.lucide) window.lucide.createIcons();
+
+            const intervalMs = 2000 / animState.speedMultiplier;
+
+            if (animState.timer) clearInterval(animState.timer);
+            animState.timer = setInterval(() => {
+                if (animState.direction === 'encapsulate') {
+                    if (animState.step < 5) {
+                        animState.step++;
+                    } else {
+                        pauseAnim();
+                        return;
+                    }
+                } else {
+                    if (animState.step > 1) {
+                        animState.step--;
+                    } else {
+                        pauseAnim();
+                        return;
+                    }
+                }
+                renderEncapsulationAnimStage();
+            }, intervalMs);
+        }
+
+        function pauseAnim() {
+            animState.isPlaying = false;
+            if (animState.timer) {
+                clearInterval(animState.timer);
+                animState.timer = null;
+            }
+            const icon = document.getElementById("icon-anim-play");
+            const text = document.getElementById("text-anim-play");
+            if (icon) icon.setAttribute("data-lucide", "play");
+            if (text) text.innerText = "Play";
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function resetAnim() {
+            pauseAnim();
+            animState.step = (animState.direction === 'encapsulate') ? 1 : 5;
+            renderEncapsulationAnimStage();
+        }
+
+        function stepAnimNext() {
+            pauseAnim();
+            if (animState.step < 5) {
+                animState.step++;
+                renderEncapsulationAnimStage();
+            }
+        }
+
+        function stepAnimPrev() {
+            pauseAnim();
+            if (animState.step > 1) {
+                animState.step--;
+                renderEncapsulationAnimStage();
+            }
+        }
+
+        function changeAnimSpeed(val) {
+            animState.speedMultiplier = parseFloat(val);
+            if (animState.isPlaying) {
+                playAnim();
+            }
+        }
+
+        function renderEncapsulationAnimStage() {
+            const currentStage = ENCAP_ANIM_STAGES[animState.step - 1];
+            const isEncap = (animState.direction === 'encapsulate');
+
+            // Update Stepper Pills
+            for (let i = 1; i <= 5; i++) {
+                const pill = document.getElementById(`step-pill-${i}`);
+                if (pill) {
+                    if (i <= animState.step) {
+                        pill.className = "h-2 rounded-full bg-cyan-400 transition-all duration-300 shadow-sm";
+                    } else {
+                        pill.className = "h-2 rounded-full bg-slate-800 transition-all duration-300";
+                    }
+                }
+            }
+
+            const stepBadge = document.getElementById("anim-step-badge");
+            if (stepBadge) {
+                stepBadge.innerText = `Etapa ${animState.step} de 5: ${currentStage.layer}`;
+            }
+
+            const viewport = document.getElementById("pdu-assembly-viewport");
+            const bitstreamContainer = document.getElementById("bitstream-container");
+
+            if (bitstreamContainer) {
+                if (animState.step === 5) {
+                    bitstreamContainer.classList.remove("hidden");
+                } else {
+                    bitstreamContainer.classList.add("hidden");
+                }
+            }
+
+            const payloadBlock = `
+                <div class="bg-emerald-950/80 border border-emerald-500/80 text-emerald-300 p-3 rounded-lg text-xs font-mono shadow-md min-w-[200px] text-center transition-all duration-500">
+                    <div class="text-[10px] text-emerald-400 font-bold uppercase tracking-wider mb-1">Carga Útil / Payload (L7)</div>
+                    <div class="font-bold text-white text-xs truncate">GET /api/v1/user HTTP/1.1</div>
+                    <div class="text-[10px] text-emerald-400/80 mt-1">100 Bytes</div>
+                </div>
+            `;
+
+            let pduHTML = "";
+
+            if (animState.step === 1) {
+                pduHTML = payloadBlock;
+            } else if (animState.step === 2) {
+                pduHTML = `
+                    <div class="flex items-center gap-1.5 p-2 rounded-xl bg-purple-950/40 border border-purple-500/60 shadow-lg transition-all duration-500">
+                        <div class="bg-purple-950 border border-purple-600 text-purple-200 p-3 rounded-lg text-xs font-mono font-bold text-center min-w-[120px]">
+                            <div class="text-[10px] text-purple-400 uppercase">Cabecera TCP</div>
+                            <div class="text-[11px] text-white">Src:54321 ➔ Dst:443</div>
+                            <div class="text-[10px] text-purple-400/80">+20 Bytes</div>
+                        </div>
+                        ${payloadBlock}
+                    </div>
+                `;
+            } else if (animState.step === 3) {
+                pduHTML = `
+                    <div class="flex items-center gap-1.5 p-2 rounded-xl bg-cyan-950/40 border border-cyan-500/60 shadow-lg transition-all duration-500">
+                        <div class="bg-cyan-950 border border-cyan-600 text-cyan-200 p-3 rounded-lg text-xs font-mono font-bold text-center min-w-[130px]">
+                            <div class="text-[10px] text-cyan-400 uppercase">Cabecera IPv4</div>
+                            <div class="text-[11px] text-white">192.168.1.15 ➔ 93.184.216.34</div>
+                            <div class="text-[10px] text-cyan-400/80">+20 Bytes</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-purple-950/30 border border-purple-800">
+                            <div class="bg-purple-950/80 border border-purple-700 text-purple-300 p-2 rounded text-[11px] font-mono text-center">
+                                <div class="text-[9px] text-purple-400">TCP Header</div>
+                                <div>20B</div>
+                            </div>
+                            ${payloadBlock}
+                        </div>
+                    </div>
+                `;
+            } else if (animState.step >= 4) {
+                pduHTML = `
+                    <div class="flex items-center gap-1.5 p-2 rounded-xl bg-amber-950/40 border border-amber-500/60 shadow-lg transition-all duration-500">
+                        <div class="bg-amber-950 border border-amber-600 text-amber-200 p-3 rounded-lg text-xs font-mono font-bold text-center min-w-[130px]">
+                            <div class="text-[10px] text-amber-400 uppercase">Ethernet Header</div>
+                            <div class="text-[10px] text-white">MAC: 00:1a... ➔ aa:bb...</div>
+                            <div class="text-[10px] text-amber-400/80">+14 Bytes</div>
+                        </div>
+                        <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-cyan-950/30 border border-cyan-800">
+                            <div class="bg-cyan-950/80 border border-cyan-700 text-cyan-300 p-2 rounded text-[11px] font-mono text-center">
+                                <div class="text-[9px] text-cyan-400">IPv4 Header</div>
+                                <div>20B</div>
+                            </div>
+                            <div class="bg-purple-950/80 border border-purple-700 text-purple-300 p-2 rounded text-[11px] font-mono text-center">
+                                <div class="text-[9px] text-purple-400">TCP Header</div>
+                                <div>20B</div>
+                            </div>
+                            ${payloadBlock}
+                        </div>
+                        <div class="bg-amber-950 border border-amber-600 text-amber-200 p-3 rounded-lg text-xs font-mono font-bold text-center min-w-[100px]">
+                            <div class="text-[10px] text-amber-400 uppercase">Tráiler FCS</div>
+                            <div class="text-[10px] text-white">CRC-32</div>
+                            <div class="text-[10px] text-amber-400/80">+4 Bytes</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (viewport) viewport.innerHTML = pduHTML;
+
+            // Update Telemetry Bar
+            const sizeEl = document.getElementById("telemetry-pdu-size");
+            const payloadEl = document.getElementById("telemetry-payload-size");
+            const overheadEl = document.getElementById("telemetry-overhead-size");
+            const mtuPctEl = document.getElementById("telemetry-mtu-pct");
+
+            if (sizeEl) sizeEl.innerText = `${currentStage.totalBytes} Bytes`;
+            if (payloadEl) payloadEl.innerText = `${currentStage.payloadBytes} B`;
+            if (overheadEl) overheadEl.innerText = `${currentStage.overheadBytes} B`;
+
+            const mtuPct = ((currentStage.totalBytes / 1500) * 100).toFixed(1);
+            if (mtuPctEl) mtuPctEl.innerText = `${mtuPct}% del MTU (1500 B)`;
+
+            const payloadPct = (currentStage.payloadBytes / 1500) * 100;
+            const l4Pct = (currentStage.l4Bytes / 1500) * 100;
+            const l3Pct = (currentStage.l3Bytes / 1500) * 100;
+            const l2Pct = (currentStage.l2Bytes / 1500) * 100;
+
+            const bPayload = document.getElementById("bar-payload");
+            const bL4 = document.getElementById("bar-l4");
+            const bL3 = document.getElementById("bar-l3");
+            const bL2 = document.getElementById("bar-l2");
+
+            if (bPayload) bPayload.style.width = `${payloadPct}%`;
+            if (bL4) bL4.style.width = `${l4Pct}%`;
+            if (bL3) bL3.style.width = `${l3Pct}%`;
+            if (bL2) bL2.style.width = `${l2Pct}%`;
+
+            // Render Stage Details Panel
+            const detailPanel = document.getElementById("anim-stage-detail");
+            const descText = isEncap ? currentStage.encapDesc : currentStage.decapDesc;
+
+            if (detailPanel) {
+                detailPanel.innerHTML = `
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <div class="lg:col-span-7 space-y-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-400 border border-cyan-800">
+                                    PDU: ${currentStage.pduName}
+                                </span>
+                                <span class="text-xs font-mono text-slate-400">Modo: ${isEncap ? 'Encapsulamiento' : 'Desencapsulamiento'}</span>
+                            </div>
+                            <h4 class="text-base font-bold text-white">${currentStage.layer}</h4>
+                            <p class="text-xs text-slate-300 leading-relaxed">${descText}</p>
+                        </div>
+
+                        <div class="lg:col-span-5 bg-slate-900 p-3 rounded-lg border border-slate-800 space-y-2 font-mono text-xs">
+                            <div class="text-slate-400 font-bold border-b border-slate-800 pb-1 flex items-center justify-between">
+                                <span>Direccionamiento de Capa:</span>
+                                <span class="text-cyan-400">+ ${currentStage.headersAdded}</span>
+                            </div>
+                            <div class="text-emerald-300 text-[11px] leading-snug">
+                                ${currentStage.details.addrs}
+                            </div>
+                            ${currentStage.details.l4Header ? `<div class="text-purple-300 text-[10px] bg-purple-950/40 p-1.5 rounded border border-purple-900/50">${currentStage.details.l4Header}</div>` : ''}
+                            ${currentStage.details.l3Header ? `<div class="text-cyan-300 text-[10px] bg-cyan-950/40 p-1.5 rounded border border-cyan-900/50">${currentStage.details.l3Header}</div>` : ''}
+                            ${currentStage.details.l2Header ? `<div class="text-amber-300 text-[10px] bg-amber-950/40 p-1.5 rounded border border-amber-900/50">${currentStage.details.l2Header}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        // ==========================================
+        // TAB 1: ENCAPSULATION LOGIC
+        // ==========================================
+
+        function selectEncapsulationLayer(layerKey) {
+            const data = ENCAPSULATION_DATA[layerKey];
+            const panel = document.getElementById("encapsulation-detail-panel");
+
+            document.querySelectorAll(".encap-card").forEach(c => {
+                c.classList.remove("border-cyan-500", "bg-slate-900/90");
+                c.classList.add("border-slate-800", "bg-slate-900/50");
+            });
+
+            const activeCard = document.getElementById(`encap-card-${layerKey}`);
+            if (activeCard) {
+                activeCard.classList.remove("border-slate-800", "bg-slate-900/50");
+                activeCard.classList.add("border-cyan-500", "bg-slate-900/90");
+            }
+
+            if (panel) {
+                panel.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <span class="text-xs font-mono text-cyan-400 bg-cyan-950 border border-cyan-800 px-2.5 py-1 rounded-full font-bold">Detalles de Capa</span>
+                            <span class="text-xs font-mono text-slate-400">Unidad PDU: ${data.pdu}</span>
+                        </div>
+                        <h4 class="text-lg font-bold text-white">${data.title}</h4>
+                        <p class="text-xs text-slate-300 leading-relaxed">${data.desc}</p>
+                        
+                        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2 font-mono text-xs">
+                            <div class="text-slate-400 font-semibold flex items-center gap-2">
+                                <i data-lucide="cog" class="w-4 h-4 text-cyan-400"></i> Acción Clave en Encapsulación:
+                            </div>
+                            <div class="text-cyan-300 bg-slate-900 p-2.5 rounded border border-slate-800">
+                                ${data.action}
+                            </div>
+                        </div>
+
+                        <div class="pt-2 text-xs text-slate-400">
+                            <strong class="text-slate-200">Protocolos representativos:</strong> ${data.protocols}
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        // ==========================================
+        // TAB 2: HEADER INSPECTOR & HEX DUMP
+        // ==========================================
+
+        function loadHeaderPreset(presetKey) {
+            currentPreset = HEADER_PRESETS[presetKey];
+            if (!currentPreset) return;
+
+            const setText = (id, txt) => {
+                const el = document.getElementById(id);
+                if (el) el.innerText = txt;
+            };
+
+            setText("val-version", currentPreset.version);
+            setText("val-ihl", `${currentPreset.ihl} (${currentPreset.ihl * 4}B)`);
+            setText("val-dscp", `0x${currentPreset.dscp.toString(16).padStart(2, '0')}`);
+            setText("val-ecn", currentPreset.ecn.toString(2).padStart(2, '0'));
+            setText("val-total_len", `${currentPreset.total_len} Bytes`);
+            setText("val-identification", `0x${currentPreset.identification.toString(16).toUpperCase()} (${currentPreset.identification})`);
+            setText("val-flags", `DF=${currentPreset.flags.df}, MF=${currentPreset.flags.mf}`);
+            setText("val-frag_offset", currentPreset.frag_offset);
+            setText("val-ttl", `${currentPreset.ttl} Saltos`);
+            setText("val-protocol", currentPreset.protocol_name);
+            setText("val-checksum", `${currentPreset.checksum} (Válido)`);
+            setText("val-src_ip", currentPreset.src_ip);
+            setText("val-dst_ip", currentPreset.dst_ip);
+            setText("val-payload", currentPreset.payload);
+
+            renderHexDump();
+            inspectHeaderField(selectedFieldKey);
+        }
+
+        function renderHexDump() {
+            const container = document.getElementById("hex-dump-container");
+            if (!container || !currentPreset) return;
+
+            const hexes = currentPreset.hex_bytes;
+            container.innerHTML = hexes.map((byte, idx) => {
+                return `<span id="hex-byte-${idx}" class="px-2 py-1 bg-slate-900 border border-slate-800 rounded text-cyan-300 font-bold hover:bg-cyan-950 transition cursor-default">
+                    ${byte}
+                </span>`;
+            }).join(" ");
+        }
+
+        function inspectHeaderField(fieldKey) {
+            selectedFieldKey = fieldKey;
+            const details = FIELD_DETAILS[fieldKey];
+            const panel = document.getElementById("header-inspector-panel");
+
+            document.querySelectorAll(".bit-cell").forEach(cell => {
+                cell.classList.remove("ring-2", "ring-cyan-400", "scale-[1.02]");
+            });
+
+            const activeCell = document.getElementById(`field-${fieldKey}`);
+            if (activeCell) {
+                activeCell.classList.add("ring-2", "ring-cyan-400", "scale-[1.02]");
+            }
+
+            if (panel && details) {
+                panel.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                            <span class="text-xs font-mono text-cyan-400 bg-cyan-950 border border-cyan-800 px-2 py-0.5 rounded uppercase font-bold">Inspector de Campo</span>
+                            <span class="text-xs font-mono text-slate-400">${details.bits}</span>
+                        </div>
+
+                        <h4 class="text-lg font-bold text-white flex items-center gap-2">
+                            <i data-lucide="search" class="w-4 h-4 text-cyan-400"></i> ${details.title}
+                        </h4>
+
+                        <p class="text-xs text-slate-300 leading-relaxed">${details.desc}</p>
+
+                        <div class="space-y-2 bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs">
+                            <div class="text-slate-400"><strong class="text-slate-200">Ejemplo / Valor típico:</strong></div>
+                            <div class="text-emerald-400 bg-slate-900 p-2 rounded border border-slate-800">${details.example}</div>
+                        </div>
+
+                        <div class="space-y-2 bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs">
+                            <div class="text-slate-400"><strong class="text-slate-200">Impacto en el Transporte:</strong></div>
+                            <div class="text-amber-300 bg-slate-900 p-2 rounded border border-slate-800 leading-relaxed">${details.impact}</div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        // ==========================================
+        // TAB 4: SIMULATORS LOGIC
+        // ==========================================
+
+        function switchSubSim(simKey) {
+            const subTtl = document.getElementById("subsim-ttl");
+            const subFrag = document.getElementById("subsim-frag");
+            const btnTtl = document.getElementById("subsim-btn-ttl");
+            const btnFrag = document.getElementById("subsim-btn-frag");
+
+            if (subTtl) subTtl.classList.add("hidden");
+            if (subFrag) subFrag.classList.add("hidden");
+
+            if (btnTtl) btnTtl.className = "pb-3 text-sm font-bold text-slate-400 hover:text-slate-200 flex items-center gap-2";
+            if (btnFrag) btnFrag.className = "pb-3 text-sm font-bold text-slate-400 hover:text-slate-200 flex items-center gap-2";
+
+            if (simKey === 'ttl') {
+                if (subTtl) subTtl.classList.remove("hidden");
+                if (btnTtl) btnTtl.className = "pb-3 text-sm font-bold text-cyan-400 border-b-2 border-cyan-400 flex items-center gap-2";
+            } else {
+                if (subFrag) subFrag.classList.remove("hidden");
+                if (btnFrag) btnFrag.className = "pb-3 text-sm font-bold text-cyan-400 border-b-2 border-cyan-400 flex items-center gap-2";
+            }
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        function updateTTLSliderValue(val) {
+            const el = document.getElementById("ttl-slider-val");
+            if (el) el.innerText = val;
+        }
+
+        async function runTTLSimulation() {
+            const ttlSlider = document.getElementById("ttl-slider");
+            const ttlInit = parseInt(ttlSlider ? ttlSlider.value : 3);
+            const btn = document.getElementById("btn-run-ttl");
+            const logContainer = document.getElementById("ttl-terminal-log");
+            const badge = document.getElementById("ttl-status-badge");
+
+            if (btn) {
+                btn.disabled = true;
+                btn.classList.add("opacity-50", "cursor-not-allowed");
+            }
+            if (logContainer) logContainer.innerHTML = "";
+            if (badge) {
+                badge.innerText = "Simulando...";
+                badge.className = "text-amber-400 animate-pulse";
+            }
+
+            const nodes = [
+                { id: "node-source", name: "PC Origen", ip: "192.168.1.45" },
+                { id: "node-r1", name: "Router 1", ip: "192.168.1.1" },
+                { id: "node-r2", name: "Router 2", ip: "10.200.4.1" },
+                { id: "node-r3", name: "Router 3", ip: "185.12.3.1" },
+                { id: "node-r4", name: "Router 4", ip: "80.23.4.1" },
+                { id: "node-dest", name: "Servidor Web", ip: "142.250.190.46" }
+            ];
+
+            nodes.forEach(n => {
+                const el = document.getElementById(n.id);
+                if (el) {
+                    el.classList.remove("border-cyan-500", "border-rose-500", "scale-110");
+                    el.classList.add("opacity-80");
+                }
+            });
+
+            if (logContainer) {
+                logContainer.innerHTML += `<div class="text-cyan-400">&gt; traceroute to 142.250.190.46, max hops 6, packet size 52 bytes (TTL inicial=${ttlInit})</div>`;
+            }
+
+            let currentTTL = ttlInit;
+            let currentHop = 0;
+
+            for (let i = 1; i < nodes.length; i++) {
+                currentHop++;
+                const currentNode = nodes[i];
+                const nodeEl = document.getElementById(currentNode.id);
+
+                if (nodeEl) {
+                    nodeEl.classList.remove("opacity-80");
+                    nodeEl.classList.add("scale-110");
+                }
+
+                await new Promise(r => setTimeout(r, 600));
+
+                if (currentTTL <= 0) {
+                    if (nodeEl) nodeEl.classList.add("border-rose-500", "rounded-xl");
+                    if (logContainer) {
+                        logContainer.innerHTML += `<div class="text-rose-400 font-bold">&gt; Salto ${currentHop} (${currentNode.name} - ${currentNode.ip}): ¡TTL EXPIRED! Paquete descartado por router. Mensaje ICMP Time Exceeded devuelto a origen.</div>`;
+                    }
+                    if (badge) {
+                        badge.innerText = "¡Paquete Descartado (ICMP 11)!";
+                        badge.className = "text-rose-400 font-bold";
+                    }
+                    break;
+                }
+
+                currentTTL--;
+                if (logContainer) {
+                    logContainer.innerHTML += `<div class="text-slate-300">&gt; Salto ${currentHop} (${currentNode.name} - ${currentNode.ip}): RTT 12.4ms | TTL restante = ${currentTTL}</div>`;
+                }
+
+                if (i === nodes.length - 1) {
+                    if (nodeEl) nodeEl.classList.add("border-emerald-500");
+                    if (logContainer) {
+                        logContainer.innerHTML += `<div class="text-emerald-400 font-bold">&gt; ¡ÉXITO! Paquete entregado correctamente a ${currentNode.name} (${currentNode.ip}).</div>`;
+                    }
+                    if (badge) {
+                        badge.innerText = "¡Entrega Exitosa!";
+                        badge.className = "text-emerald-400 font-bold";
+                    }
+                }
+            }
+
+            if (btn) {
+                btn.disabled = false;
+                btn.classList.remove("opacity-50", "cursor-not-allowed");
+            }
+        }
+
+        // IP Fragmentation Calculator
+        function calculateFragmentation() {
+            const sizeInput = document.getElementById("frag-size-input");
+            const mtuInput = document.getElementById("frag-mtu-input");
+            const dfInput = document.getElementById("frag-df-input");
+
+            const totalSize = parseInt(sizeInput ? sizeInput.value : 4000) || 1500;
+            const mtu = parseInt(mtuInput ? mtuInput.value : 1500);
+            const df = parseInt(dfInput ? dfInput.value : 0);
+
+            const headerLen = 20;
+            const payloadTotal = totalSize - headerLen;
+
+            const summaryBanner = document.getElementById("frag-summary-banner");
+            const cardsContainer = document.getElementById("frag-cards-container");
+
+            if (!summaryBanner || !cardsContainer) return;
+
+            if (df === 1 && totalSize > mtu) {
+                summaryBanner.className = "bg-rose-950/80 p-4 rounded-xl border border-rose-700 text-xs font-mono flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-rose-200";
+                summaryBanner.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="alert-triangle" class="w-5 h-5 text-rose-400 flex-shrink-0"></i>
+                        <div>
+                            <strong>ERROR DE TRANSMISIÓN: DF (Don't Fragment) activado</strong><br>
+                            El tamaño del datagrama (${totalSize} B) supera la MTU (${mtu} B). El paquete ha sido descartado por el router.
+                        </div>
+                    </div>
+                    <span class="bg-rose-900 text-rose-200 px-3 py-1 rounded border border-rose-700 text-center">ICMP Type 3 Code 4</span>
+                `;
+                cardsContainer.innerHTML = "";
+                if (window.lucide) window.lucide.createIcons();
+                return;
+            }
+
+            if (totalSize <= mtu) {
+                summaryBanner.className = "bg-emerald-950/60 p-4 rounded-xl border border-emerald-800 text-xs font-mono flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-emerald-300";
+                summaryBanner.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400 flex-shrink-0"></i>
+                        <div>
+                            <strong>NO SE REQUIERE FRAGMENTACIÓN</strong><br>
+                            El datagrama (${totalSize} B) cabe perfectamente dentro de la MTU del enlace (${mtu} B).
+                        </div>
+                    </div>
+                    <span class="bg-emerald-900 text-emerald-200 px-3 py-1 rounded border border-emerald-700">1 Fragmento Único</span>
+                `;
+                cardsContainer.innerHTML = `
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 font-mono text-xs space-y-2 col-span-3">
+                        <div class="text-cyan-400 font-bold">Fragmento Único (Original)</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-slate-300">
+                            <div>Total Length: <span class="text-white font-bold">${totalSize} B</span></div>
+                            <div>Header Size: <span class="text-white">20 B</span></div>
+                            <div>Payload Size: <span class="text-white">${payloadTotal} B</span></div>
+                            <div>Flags: <span class="text-amber-400 font-bold">DF=${df}, MF=0</span></div>
+                            <div>Fragment Offset: <span class="text-cyan-400 font-bold">0</span></div>
+                        </div>
+                    </div>
+                `;
+                if (window.lucide) window.lucide.createIcons();
+                return;
+            }
+
+            const maxPayloadPerFrag = Math.floor((mtu - headerLen) / 8) * 8;
+            const numFragments = Math.ceil(payloadTotal / maxPayloadPerFrag);
+
+            summaryBanner.className = "bg-slate-950 p-4 rounded-xl border border-cyan-800 text-xs font-mono flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-cyan-300";
+            summaryBanner.innerHTML = `
+                <div>
+                    <strong>DATAGRAMA FRAGMENTADO EN ${numFragments} PARTES</strong><br>
+                    Payload Máximo por Fragmento (Múltiplo de 8B): <span class="text-white font-bold">${maxPayloadPerFrag} Bytes</span>
+                </div>
+                <div class="text-right text-slate-400 text-[11px]">
+                    ID Fragmento: <span class="text-cyan-400 font-bold">0x4A2B</span>
+                </div>
+            `;
+
+            let htmlCards = "";
+            let currentByteOffset = 0;
+
+            for (let i = 0; i < numFragments; i++) {
+                const isLast = (i === numFragments - 1);
+                const currentPayload = isLast ? (payloadTotal - currentByteOffset) : maxPayloadPerFrag;
+                const currentTotalLen = currentPayload + headerLen;
+                const mfFlag = isLast ? 0 : 1;
+                const fragOffset = currentByteOffset / 8;
+
+                htmlCards += `
+                    <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3 font-mono text-xs">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <span class="text-cyan-400 font-bold">Fragmento #${i + 1} ${isLast ? '(Final)' : ''}</span>
+                            <span class="bg-slate-900 px-2 py-0.5 rounded text-amber-400 border border-slate-800">MF = ${mfFlag}</span>
+                        </div>
+                        <div class="space-y-1 text-slate-300">
+                            <div>Total Length: <span class="text-purple-300 font-bold">${currentTotalLen} Bytes</span></div>
+                            <div>Payload Datos: <span class="text-emerald-300 font-bold">${currentPayload} Bytes</span></div>
+                            <div>Flags: <span class="text-slate-400">DF=0, MF=${mfFlag}</span></div>
+                            <div>Fragment Offset: <span class="text-cyan-300 font-bold">${fragOffset}</span> <span class="text-slate-500 text-[10px]">(${currentByteOffset} B)</span></div>
+                        </div>
+                    </div>
+                `;
+
+                currentByteOffset += currentPayload;
+            }
+
+            cardsContainer.innerHTML = htmlCards;
+            if (window.lucide) window.lucide.createIcons();
+        }
+
+        // ==========================================
+        // TAB 5: REAL WORLD SCENARIOS LOGIC
+        // ==========================================
+
+        const SCENARIOS = {
+            web: {
+                title: "Navegación Web (Petición HTTPS a Servidor)",
+                desc: "Describe cómo colaboran DNS, ARP, IP y TCP desde que presionas Enter en tu navegador hasta que se renderiza el sitio web.",
+                steps: [
+                    { step: 1, title: "Resolución de Nombres DNS (UDP/IP)", text: "El navegador necesita la IP de 'ejemplo.com'. Envía un datagrama IP con protocolo UDP (Puerto 53) hacia el servidor DNS (8.8.8.8) solicitando el registro A." },
+                    { step: 2, title: "Resolución ARP de Dirección MAC (L2)", text: "Tu PC determina que la IP destino está fuera de la LAN. Usa ARP para averiguar la dirección MAC física de su Gateway Predeterminado (Router)." },
+                    { step: 3, title: "Establecimiento de Conexión TCP (3-Way Handshake)", text: "Se envía un datagrama IP conteniendo un segmento TCP con el flag SYN activado al puerto 443 del servidor objetivo." },
+                    { step: 4, title: "Transferencia de Datos HTTP/TLS", text: "Establecida la sesión segura TLS, los datos de la página web viajan encapsulados dentro de datagramas IP ordenados por TCP." }
+                ]
+            },
+            video: {
+                title: "Videollamada / Live Streaming (Prioridad sobre Confiabilidad)",
+                desc: "Explica por qué aplicaciones en tiempo real (Zoom, WebRTC) eligen UDP sobre IP sacrificando retransmisión por latencia ultrasensible.",
+                steps: [
+                    { step: 1, title: "Encapsulamiento IP + UDP", text: "Los cuadros de audio y vídeo se dividen en paquetes ligeros sin control de retransmisión TCP." },
+                    { step: 2, title: "Marcado DSCP de Prioridad en la Cabecera IP", text: "La cabecera IP se marca con valores DSCP de alta prioridad (ej. Expedited Forwarding - EF) para que los routers los procesen primero." },
+                    { step: 3, title: "Tolerancia a la Pérdida de Paquetes", text: "Si un router congestiona y tira un datagrama IP de vídeo, el receptor prefiere un pequeño glitch visual a congelar la llamada esperando un reenvío tardío." }
+                ]
+            },
+            ping: {
+                title: "Diagnóstico de Red con Ping & Traceroute (ICMP)",
+                desc: "Herramientas esenciales de administración de sistemas basadas en el protocolo de control de mensajería de Internet.",
+                steps: [
+                    { step: 1, title: "Construcción de Paquete ICMP Echo Request", text: "Ping genera un mensaje ICMP Tipo 8 Código 0 y lo encapsula directamente en un datagrama IP con Protocol ID = 1." },
+                    { step: 2, title: "Calculo del RTT (Round Trip Time)", text: "Al recibir el paquete, el destino responde con ICMP Tipo 0 (Echo Reply). El emisor mide la latencia de ida y vuelta en milisegundos." },
+                    { step: 3, title: "Mecanismo del Traceroute mediante TTL Incremental", text: "Traceroute envía paquetes con TTL=1, luego TTL=2, provocando que cada router intermedio devuelva un mensaje ICMP Time Exceeded (Tipo 11) al morir el paquete, revelando la ruta." }
+                ]
+            },
+            nat: {
+                title: "Traducción de Direcciones de Red (NAT en Router Doméstico)",
+                desc: "Mapeo dinámico entre decenas de dispositivos con IP privada en casa y una única IP pública contratada con el ISP.",
+                steps: [
+                    { step: 1, title: "Host Doméstico Inicia Conexión", text: "Tu laptop (192.168.1.50) envía un datagrama a Google (142.250.190.46:443) con puerto origen 54120." },
+                    { step: 2, title: "Router Sustituye Dirección IP Origen (NAT Table)", text: "El router intercepta el paquete IP, cambia la IP origen por su IP pública (203.0.113.5) y el puerto por uno libre (10050), guardando el mapeo en su tabla interna." },
+                    { step: 3, title: "Recepción y Traducción Inversa", text: "Cuando Google responde a 203.0.113.5:10050, el router consulta su tabla NAT, reemplaza la IP destino por 192.168.1.50:54120 y entrega el paquete al equipo local." }
+                ]
+            }
+        };
+
+        function selectScenario(scenKey) {
+            const data = SCENARIOS[scenKey];
+            const panel = document.getElementById("scenario-display-panel");
+
+            document.querySelectorAll(".scen-card").forEach(btn => {
+                btn.classList.remove("border-cyan-500");
+                btn.classList.add("border-slate-800");
+            });
+
+            const activeBtn = document.getElementById(`scen-btn-${scenKey}`);
+            if (activeBtn) {
+                activeBtn.classList.remove("border-slate-800");
+                activeBtn.classList.add("border-cyan-500");
+            }
+
+            if (panel && data) {
+                let stepsHTML = data.steps.map(s => {
+                    return `
+                        <div class="flex gap-4 items-start bg-slate-950 p-4 rounded-xl border border-slate-800">
+                            <div class="w-8 h-8 rounded-full bg-cyan-950 text-cyan-400 border border-cyan-800 flex items-center justify-center font-mono font-bold text-xs flex-shrink-0">
+                                ${s.step}
+                            </div>
+                            <div class="space-y-1">
+                                <h5 class="font-bold text-white text-sm">${s.title}</h5>
+                                <p class="text-xs text-slate-300 leading-relaxed">${s.text}</p>
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+
+                panel.innerHTML = `
+                    <div class="space-y-6">
+                        <div>
+                            <h4 class="text-xl font-bold text-white flex items-center gap-2">
+                                <i data-lucide="play-circle" class="text-cyan-400 w-6 h-6"></i> ${data.title}
+                            </h4>
+                            <p class="text-xs text-slate-400 mt-1">${data.desc}</p>
+                        </div>
+
+                        <div class="space-y-3">
+                            ${stepsHTML}
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (window.lucide) window.lucide.createIcons();
+        }
+    </script>
+</body>
+</html>

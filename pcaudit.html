@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PC AUDIT LAB</title>
+<style>
+:root{--bg:#0a1424;--p:#101d33;--p2:#16263f;--b:#26385a;--t:#e4ecf8;--m:#8ea3c6;--a:#2d7dff;--g:#22c27c;--w:#f2a900;--r:#ef4b4b}
+[data-t=light]{--bg:#edf1f8;--p:#fff;--p2:#f2f5fb;--b:#d2dbe9;--t:#13213a;--m:#586a88;--a:#1a5fd1;--g:#10905a;--w:#a86d00;--r:#c42d2d}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--t);height:100vh;display:grid;grid-template-rows:52px 1fr 30px;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--p);border-bottom:1px solid var(--b);overflow:hidden}
+h1{font-size:16px;margin:0;white-space:nowrap}h2{margin:0 0 8px}
+.sp{flex:1}.m{color:var(--m)}
+button,select,input[type=text],input:not([type]){font:inherit;color:var(--t);background:var(--p2);border:1px solid var(--b);border-radius:6px;padding:5px 10px}
+button{cursor:pointer;white-space:nowrap}button:hover{border-color:var(--a)}button:focus-visible,a:focus-visible{outline:2px solid var(--a)}
+button.pri{background:var(--a);border-color:var(--a);color:#fff}button:disabled{opacity:.4;cursor:not-allowed}
+#wrap{display:grid;grid-template-columns:260px 1fr;min-height:0}
+nav{background:var(--p);border-right:1px solid var(--b);overflow:auto;padding:8px}
+nav a{display:flex;gap:8px;padding:6px 8px;border-radius:6px;cursor:pointer;color:var(--m)}nav a:hover{background:var(--p2)}nav a.on{background:var(--a);color:#fff}
+nav h4{margin:10px 6px 4px;font-size:12px;color:var(--m)}
+main{overflow:auto;padding:16px}
+footer{display:flex;gap:16px;align-items:center;padding:0 12px;background:var(--p);border-top:1px solid var(--b);font-size:12px;color:var(--m);overflow:hidden;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.card{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:12px}
+.card small{color:var(--m);display:block}.card b{display:block;font-size:15px;word-break:break-word;margin:3px 0}
+.tag{font-size:10px;font-weight:700;padding:1px 6px;border-radius:9px;border:1px solid;white-space:nowrap}
+.REAL{color:var(--g)}.IMPORTADA{color:var(--a)}.SIMULADA{color:var(--w)}.ND{color:var(--m)}
+table.t{width:100%;border-collapse:collapse;background:var(--p)}.t th,.t td{padding:6px 10px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top;word-break:break-word}.t th{cursor:pointer;background:var(--p2);position:sticky;top:0}
+.tw{overflow:auto;border:1px solid var(--b);border-radius:8px;max-height:62vh}
+.note{background:var(--p2);border-left:3px solid var(--w);padding:8px 12px;border-radius:6px;margin:10px 0;color:var(--m)}
+.gauge{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--g) calc(var(--v)*1%),var(--b) 0)}
+.gauge i{font-style:normal;width:84px;height:84px;border-radius:50%;background:var(--p);display:grid;place-items:center;font-size:22px;font-weight:700}
+.bar{height:8px;background:var(--b);border-radius:4px;overflow:hidden;min-width:80px}.bar>div{height:100%;background:var(--a);width:0}
+canvas.ch{width:100%;height:150px;background:var(--p);border:1px solid var(--b);border-radius:8px;display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.pill{padding:2px 10px;border-radius:12px;border:1px solid var(--g);color:var(--g);font-size:12px}.pill.w{border-color:var(--w);color:var(--w)}
+dialog{background:var(--p);color:var(--t);border:1px solid var(--b);border-radius:10px;max-width:520px;width:92%}
+#toast{position:fixed;bottom:42px;right:16px;background:var(--a);color:#fff;padding:8px 14px;border-radius:8px;z-index:9}
+details{background:var(--p);border:1px solid var(--b);border-radius:8px;padding:8px 12px;margin:6px 0}summary{cursor:pointer}
+pre{white-space:pre-wrap;background:var(--p);border:1px solid var(--b);border-radius:8px;padding:10px;max-height:300px;overflow:auto;font-size:12px}
+#log{max-height:150px}
+@media(max-width:800px){#wrap{grid-template-columns:1fr}nav{display:none;position:fixed;top:52px;bottom:30px;width:260px;z-index:5}nav.open{display:block}.hd{display:none}}
+</style></head><body>
+<header>
+<button data-a="menu" title="Mostrar u ocultar el árbol de navegación">☰</button>
+<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="2" width="26" height="26" rx="6" fill="none" stroke="#2d7dff" stroke-width="2.5"/><path d="M6 17h5l3-8 4 13 3-5h3" fill="none" stroke="#22c27c" stroke-width="2.5" stroke-linejoin="round"/></svg>
+<h1>PC AUDIT LAB</h1><span class="m hd" id="eq"></span><span class="sp"></span>
+<span class="m hd" id="clk"></span><span class="pill" id="st">Listo</span>
+<button data-a="refresh" title="Volver a consultar las API">↻ Actualizar</button>
+<button data-a="theme" id="thb" title="Cambiar entre modo claro y oscuro">☾</button>
+<button data-a="report" title="Ir al generador de informes">Informe</button>
+<button data-a="cfg" title="Configuración">⚙</button>
+</header>
+<div id="wrap"><nav id="nav"></nav><main id="main"></main></div>
+<footer><span id="s1">Listo</span><span id="s2"></span><span id="s3"></span><span id="s4"></span><span class="sp"></span><span style="width:120px"><div class="bar"><div id="sp"></div></div></span></footer>
+<dialog id="dlg"></dialog><div id="toast" hidden></div><input type="file" id="fi" accept=".json,.csv,.txt" multiple hidden>
+<script>
+"use strict";
+/* ===== PC AUDIT LAB — módulos: util · estado · datos reales · inventario · vistas · pruebas · monitor · informes ===== */
+const $=s=>document.querySelector(s);
+const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tag=s=>'<span class="tag '+(s==='N/D'?'ND':s)+'">'+E(s)+'</span>';
+const fmtB=n=>n>=1073741824?(n/1073741824).toFixed(2)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':Math.round(n/1024)+' KB';
+const dt=t=>new Date(t).toLocaleString('es-ES');
+const dl=(n,tx,mt)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([tx],{type:mt||'text/plain'}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+const lsOK=()=>{try{localStorage.setItem('_t','1');localStorage.removeItem('_t');return true}catch(e){return false}};
+
+/* --- Estado persistente (localStorage) --- */
+const S0={inv:[],imps:[],hist:[],runs:[],name:'',theme:null,sens:false};
+const S=(()=>{try{return Object.assign({},S0,JSON.parse(localStorage.getItem('pcal')||'{}'))}catch(e){return Object.assign({},S0)}})();
+function save(){try{localStorage.setItem('pcal',JSON.stringify(S))}catch(e){warn('No se pudo guardar: '+e.message)}}
+const eq=()=>S.name||('Equipo ('+((navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'desconocido')+')');
+const W=[],LOG=[];
+function warn(m){if(!W.includes(m))W.push(m);stat()}
+function setStatus(m,p){$('#s1').textContent=m;if(p!=null)$('#sp').style.width=p+'%'}
+function stat(){$('#s4').textContent=W.length?'⚠ '+W.length+' advertencia(s): '+W[W.length-1]:'Sin advertencias';$('#s3').textContent='Actualizado: '+new Date().toLocaleTimeString('es-ES');const s=$('#st');s.textContent=W.length?'Con advertencias':'Listo';s.className='pill'+(W.length?' w':'')}
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.i);toast.i=setTimeout(()=>t.hidden=true,3500)}
+function log(m){LOG.unshift(new Date().toLocaleTimeString('es-ES')+' · '+m);const l=$('#log');if(l)l.textContent=LOG.slice(0,60).join('\n')}
+
+/* --- Categorías --- */
+const CATS=[['sum','▦','Resumen del sistema'],['pc','🖥','Ordenador'],['mb','▤','Placa base'],['cpu','⚙','Procesador'],['ram','▥','Memoria RAM'],['chip','◫','Chipset'],['bios','⌁','BIOS y UEFI'],['os','◈','Sistema operativo'],['gpu','▣','Pantalla y GPU'],['sto','⛁','Almacenamiento'],['pci','⎍','Dispositivos PCI y PCIe'],['usb','⭘','USB'],['aud','♪','Audio'],['net','⇄','Red'],['bat','▭','Batería'],['sen','☍','Sensores'],['tmp','🌡','Temperaturas'],['fan','✇','Ventiladores'],['vol','⚡','Voltajes'],['pow','⏻','Consumo energético'],['sw','▤','Programas instalados'],['drv','⚒','Controladores'],['web','◎','Procesos del navegador y recursos web'],['dia','✚','Diagnóstico'],['ben','⏱','Pruebas de rendimiento'],['rep','🗎','Informes']];
+const TOOLS=[['mon','📈','Monitorización en tiempo real'],['imp','📥','Importar inventario'],['kb','📚','Base de conocimiento'],['his','🕘','Historial de auditorías']];
+const nm=id=>(CATS.concat(TOOLS).find(x=>x[0]===id)||[0,0,id])[2];
+const SEN=['sen','tmp','fan','vol','pow'];
+const EXP={pc:['Fabricante','Modelo','Número de serie','Tipo de equipo'],mb:['Fabricante','Modelo','Número de serie','Chipset','Formato','Ranuras de memoria','Interfaces de expansión','Conectores de almacenamiento'],cpu:['Fabricante','Modelo','Núcleos físicos','Frecuencia base','Frecuencia máxima','Frecuencia actual','Caché L1','Caché L2','Caché L3','Conjunto de instrucciones','Tecnología de fabricación','TDP','Temperatura'],ram:['Memoria física total','Tipo (DDR3/4/5)','Frecuencia','Número de módulos','Capacidad por módulo','Fabricante','Latencias','Canales'],chip:['Fabricante','Modelo'],bios:['Fabricante','Versión','Fecha','Modo (BIOS/UEFI)'],os:['Compilación','Servicios','Variables de entorno','Actualizaciones','Programas de inicio'],gpu:['Fabricante','Modelo','Memoria de vídeo','Frecuencia de refresco'],sto:['Unidades','Tipo (HDD/SSD/NVMe)','Capacidad','Espacio libre','Sistema de archivos','Particiones','Interfaz','Estado SMART','Temperatura','Horas de funcionamiento'],pci:['Dispositivos'],usb:['Controladores USB'],aud:['Dispositivos de audio'],net:['Dirección IP local','Dirección MAC','Velocidad del adaptador','Adaptadores'],bat:['Salud','Ciclos'],sen:['Sensores'],tmp:['CPU','GPU','Placa base','Discos'],fan:['Ventilador CPU','Ventilador chasis'],vol:['+12V','+5V','+3.3V','Vcore'],pow:['Consumo CPU','Consumo GPU','Consumo total'],sw:['Aplicaciones','Versiones'],drv:['Controladores']};
+const HELP={ram:'«deviceMemory» es un valor aproximado y limitado por el navegador; no es la RAM física. El heap de JavaScript es solo la memoria de esta pestaña.',gpu:'El navegador puede devolver un nombre de GPU genérico u ocultarlo por privacidad.',sto:'La cuota de almacenamiento pertenece a este sitio web; no es la capacidad del disco. SMART y temperatura requieren un inventario importado.',cpu:'Un navegador no expone la frecuencia, la temperatura ni la caché de la CPU. Importa un inventario para verlas.',net:'La velocidad anunciada por el navegador es una estimación, no la velocidad negociada de la tarjeta ni la real de Internet.',web:'Datos del propio rendimiento de esta página.'};
+HELP.sen=HELP.tmp=HELP.fan=HELP.vol=HELP.pow='Sin API estándar en el navegador. Importa un inventario o usa un agente local autorizado (ampliación futura).';
+
+/* --- Datos REALES (API del navegador) --- */
+const R={};
+function glInfo(){try{const c=document.createElement('canvas'),g=c.getContext('webgl2')||c.getContext('webgl');if(!g)return null;const x=g.getExtension('WEBGL_debug_renderer_info');return{v:(typeof WebGL2RenderingContext!=='undefined'&&g instanceof WebGL2RenderingContext)?2:1,ver:g.getParameter(g.VERSION),unm:!!x,vendor:x?g.getParameter(x.UNMASKED_VENDOR_WEBGL):null,renderer:x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):null,tex:g.getParameter(g.MAX_TEXTURE_SIZE),ext:(g.getSupportedExtensions()||[]).length}}catch(e){return null}}
+async function gather(){const n=navigator;
+try{R.uah=n.userAgentData?await n.userAgentData.getHighEntropyValues(['architecture','bitness']):null}catch(e){R.uah=null}
+try{R.bat=n.getBattery?await n.getBattery():null}catch(e){R.bat=null}
+try{R.est=n.storage&&n.storage.estimate?await n.storage.estimate():null}catch(e){R.est=null}
+try{R.dev=n.mediaDevices&&n.mediaDevices.enumerateDevices?await n.mediaDevices.enumerateDevices():null}catch(e){R.dev=null}
+try{R.usb=n.usb?await n.usb.getDevices():null}catch(e){R.usb=null}
+R.gl=glInfo()}
+function real(c){const n=navigator,r=[],P=(k,v,s)=>{if(v!==undefined&&v!==null&&v!=='')r.push([k,v,s||'REAL'])},m=performance.memory,cn=n.connection;
+switch(c){
+case 'cpu':P('Hilos lógicos (hardwareConcurrency)',n.hardwareConcurrency);if(R.uah)P('Arquitectura (userAgentData)',(R.uah.architecture||'?')+' · '+(R.uah.bitness||'?')+' bits');break;
+case 'ram':P('Memoria aprox. visible (deviceMemory)',n.deviceMemory&&('≈ '+n.deviceMemory+' GB — NO es la RAM física'));if(m){P('Heap JS usado (esta pestaña)',fmtB(m.usedJSHeapSize));P('Heap JS asignado',fmtB(m.totalJSHeapSize));P('Límite de heap JS',fmtB(m.jsHeapSizeLimit))}else P('Heap JS','API performance.memory no disponible','N/D');break;
+case 'os':P('Plataforma',(n.userAgentData&&n.userAgentData.platform)||n.platform);P('Navegador (User-Agent)',n.userAgent);if(n.userAgentData)P('Marcas del navegador',n.userAgentData.brands.map(b=>b.brand+' '+b.version).join(', '));P('Idioma',n.language);P('Idiomas',(n.languages||[]).join(', '));P('Zona horaria',Intl.DateTimeFormat().resolvedOptions().timeZone);P('Cookies habilitadas',n.cookieEnabled?'Sí':'No');break;
+case 'gpu':P('Resolución de pantalla',screen.width+' × '+screen.height+' px');P('Área disponible',screen.availWidth+' × '+screen.availHeight+' px');P('Densidad de píxeles',window.devicePixelRatio);P('Profundidad de color',screen.colorDepth+' bits');if(screen.orientation)P('Orientación',screen.orientation.type);
+if(R.gl){P('Versión WebGL',R.gl.ver);P('Renderizador',R.gl.unm?R.gl.renderer:'Oculto por el navegador');P('Fabricante GPU',R.gl.unm?R.gl.vendor:'Oculto por el navegador');P('Textura máxima',R.gl.tex+' px');P('Extensiones WebGL',R.gl.ext)}else P('WebGL','No disponible','N/D');break;
+case 'sto':if(R.est){P('Cuota del sitio (no es el disco)',fmtB(R.est.quota));P('Usado por este sitio',fmtB(R.est.usage))}break;
+case 'net':P('Conexión a Internet',n.onLine?'En línea':'Sin conexión');if(cn){P('Tipo efectivo',cn.effectiveType);P('Ancho de banda estimado',cn.downlink+' Mbit/s (estimación)');P('Latencia estimada (RTT)',cn.rtt+' ms');P('Ahorro de datos',cn.saveData?'Sí':'No');if(cn.type)P('Tipo de medio',cn.type)}else P('Network Information API','No disponible','N/D');break;
+case 'bat':if(R.bat){P('Nivel de carga',Math.round(R.bat.level*100)+' %');P('Cargando',R.bat.charging?'Sí':'No');if(isFinite(R.bat.chargingTime)&&R.bat.charging)P('Tiempo hasta carga completa',Math.round(R.bat.chargingTime/60)+' min');if(isFinite(R.bat.dischargingTime)&&!R.bat.charging)P('Autonomía estimada',Math.round(R.bat.dischargingTime/60)+' min')}else P('Battery API','No disponible en este navegador','N/D');break;
+case 'usb':P('WebUSB',n.usb?'Disponible':'No disponible',n.usb?'REAL':'N/D');if(R.usb)P('Dispositivos USB autorizados',R.usb.map(d=>(d.productName||'?')+' ('+d.vendorId.toString(16)+':'+d.productId.toString(16)+')').join('; ')||'Ninguno');break;
+case 'aud':if(R.dev){const k=t=>R.dev.filter(d=>d.kind===t).length;P('Entradas de audio',k('audioinput'));P('Salidas de audio',k('audiooutput'));P('Cámaras',k('videoinput'));P('Nombres',R.dev.some(d=>d.label)?R.dev.map(d=>d.label).filter(Boolean).join('; '):'Ocultos hasta conceder permiso (no se solicita)')}else P('mediaDevices','No disponible','N/D');break;
+case 'web':{const nv=performance.getEntriesByType('navigation')[0];if(nv)P('Carga del documento',Math.round(nv.duration)+' ms');P('Recursos cargados',performance.getEntriesByType('resource').length);P('Web Workers',window.Worker?'Disponible':'No disponible');P('Service Workers',n.serviceWorker?'Disponible':'No disponible');P('Contexto seguro',window.isSecureContext?'Sí':'No');P('Almacenamiento local',lsOK()?'Disponible':'No disponible');break}}
+return r}
+function rowsFor(c){const r=real(c);S.inv.filter(x=>x.c===c).forEach(x=>r.push([x.k,x.v,x.src]));
+(EXP[c]||[]).forEach(k=>{const l=k.toLowerCase();if(!r.some(x=>{const q=String(x[0]).toLowerCase();return q.includes(l)||l.includes(q)}))r.push([k,SEN.includes(c)?'Requiere software o sensores externos':'No disponible en el navegador','N/D'])});return r}
+const invGet=(c,re)=>{const x=S.inv.find(y=>y.c===c&&re.test(y.k)&&y.v);return x||null};
+
+/* --- Importación de inventarios (JSON / CSV / TXT). Nunca se ejecuta el contenido. --- */
+const CLS=[['bat',/bater|battery/i],['tmp',/temp/i],['fan',/\bfan|ventilador/i],['vol',/volt|vcore/i],['pow',/power|consumo|watt|vatio|tdp/i],['bios',/bios|uefi|firmware/i],['mb',/placa|motherboard|baseboard|mainboard/i],['sto',/disk|disco|ssd|hdd|nvme|smart|partici|volume|storage|almacen/i],['gpu',/gpu|gr[aá]fic|video|v[ií]deo|display|pantalla|graphics/i],['ram',/\bram\b|memor|dimm|ddr/i],['cpu',/cpu|proces|core|n[uú]cleo|hilo|thread|cache|cach[eé]/i],['usb',/usb/i],['aud',/audio|sound|sonido/i],['pci',/pci/i],['net',/\b(red|net|network|ip|mac|wi-?fi|ethernet|adaptador|adapter)\b/i],['drv',/driver|controlador/i],['sw',/software|program|\bapp|install|instal/i],['os',/\b(os|windows|linux|macos|kernel)\b|sistema operativo/i]];
+const cls=t=>{const x=CLS.find(a=>a[1].test(t));return x?x[0]:'pc'};
+const catOf=k=>{k=String(k||'').toLowerCase().trim();const x=CATS.concat(TOOLS).find(a=>a[0]===k||a[2].toLowerCase()===k);return x&&x[0]!=='sum'?x[0]:null};
+function csvLine(l){const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'&&l[i+1]==='"'){c+='"';i++}else if(ch==='"')q=false;else c+=ch}else if(ch==='"')q=true;else if(ch===','||ch===';'){o.push(c);c=''}else c+=ch}o.push(c);return o}
+function parse(name,tx){const o={recs:[],err:[],unk:0,inc:0},ext=name.split('.').pop().toLowerCase();
+const add=(c,k,v)=>{v=v==null?'':String(v).slice(0,300);k=String(k==null?'':k).slice(0,120);if(!k){o.unk++;return}if(!v.trim())o.inc++;o.recs.push({c:c||cls(k),k,v,src:'IMPORTADA',f:name})};
+const walk=(x,p,h,d)=>{if(o.recs.length>5000||d>6)return;if(Array.isArray(x)){x.forEach((y,i)=>{if(y&&typeof y==='object'&&!Array.isArray(y)&&('key' in y||'clave' in y)&&('value' in y||'valor' in y))add(catOf(y.category||y.categoria)||h,y.key!==undefined?y.key:y.clave,y.value!==undefined?y.value:y.valor);else walk(y,p+'['+(i+1)+']',h,d+1)})}else if(x&&typeof x==='object'){for(const k in x)walk(x[k],p?p+'.'+k:k,h||catOf(k),d+1)}else add(h,p,x)};
+try{if(ext==='json'||/^\s*[\[{]/.test(tx))walk(JSON.parse(tx),'',null,0);
+else if(ext==='csv'){const L=tx.split(/\r?\n/).filter(Boolean),H=csvLine(L[0]||'').map(s=>s.trim().toLowerCase()),ic=H.findIndex(h=>/^(categor)/.test(h)),ik=H.findIndex(h=>/^(key|clave|parametro|parámetro)/.test(h)),iv=H.findIndex(h=>/^(value|valor)/.test(h));
+L.slice(1).forEach((l,r)=>{const c=csvLine(l);if(ik>=0&&iv>=0)add(ic>=0?catOf(c[ic]):null,c[ik],c[iv]);else c.forEach((v,j)=>add(null,(H[j]||'col'+j)+(r?' #'+(r+1):''),v))})}
+else{let h=null;tx.split(/\r?\n/).forEach(l=>{l=l.trim();if(!l)return;const s=l.match(/^\[(.+)\]$|^=+\s*(.+?)\s*=+$/);if(s){h=catOf(s[1]||s[2])||cls(s[1]||s[2]);return}const m=l.match(/^([^:=]{1,80})\s*[:=]\s*(.*)$/);if(m)add(h,m[1].trim(),m[2]);else o.unk++})}}catch(e){o.err.push('Error de lectura: '+e.message)}
+return o}
+async function importFiles(files){for(const f of files){if(f.size>5242880){toast(f.name+': supera 5 MB');continue}
+const o=parse(f.name,await f.text());S.inv=S.inv.filter(x=>x.f!==f.name).concat(o.recs);S.imps=S.imps.filter(x=>x.f!==f.name);
+S.imps.unshift({f:f.name,t:Date.now(),n:o.recs.length,cats:[...new Set(o.recs.map(x=>nm(x.c)))],err:o.err,unk:o.unk,inc:o.inc,src:'IMPORTADA'});log('Importado '+f.name+': '+o.recs.length+' registros')}
+save();go('imp');toast('Importación completada')}
+const DEMO=[['cpu','Modelo','CPU demostrativa X-8 (ejemplo)'],['cpu','Núcleos físicos','8'],['cpu','Caché L3','16 MB'],['ram','Memoria física total','16 GB (ejemplo)'],['ram','Tipo (DDR3/4/5)','DDR4-3200 (ejemplo)'],['sto','Estado SMART','Correcto (ejemplo, no verificado)'],['tmp','CPU','48 °C (ejemplo)'],['fan','Ventilador CPU','1200 rpm (ejemplo)'],['gpu','Modelo','GPU demostrativa (ejemplo)']].map(a=>({c:a[0],k:a[1],v:a[2],src:'SIMULADA',f:'demo'}));
+
+/* --- Tabla genérica con filtro y ordenación --- */
+function tbl(h,rows){return '<input type="text" placeholder="Filtrar…" data-in="flt" aria-label="Filtrar tabla"><div class="tw"><table class="t"><thead><tr>'+h.map((x,i)=>'<th data-a="sort" data-i="'+i+'" tabindex="0">'+x+' ⇅</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((x,i)=>'<td>'+(x&&x.h!==undefined?x.h:(h[i]==='Fuente'?tag(x):E(x)))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+const legend=()=>'<div class="row m">Fuente del dato: '+tag('REAL')+' API del navegador · '+tag('IMPORTADA')+' inventario del usuario · '+tag('SIMULADA')+' demostración · '+tag('N/D')+' no disponible</div>';
+
+/* --- Vistas --- */
+const V={};
+const gen=c=>{let x='<h2>'+nm(c)+'</h2>'+(HELP[c]?'<div class="note">'+HELP[c]+'</div>':'')+legend()+tbl(['Parámetro','Valor','Fuente'],rowsFor(c));
+if(c==='net')x+=netTool();if(c==='usb')x+='<div class="row"><button data-a="usb">Autorizar un dispositivo USB (pide permiso)</button></div>';
+if(c==='mb')x+='<h3>Esquema ilustrativo (no corresponde a tu modelo)</h3><svg viewBox="0 0 320 200" width="320" style="max-width:100%"><rect x="2" y="2" width="316" height="196" rx="6" fill="var(--p)" stroke="var(--b)" stroke-width="2"/><rect x="40" y="30" width="60" height="60" fill="var(--a)" opacity=".7"/><text x="45" y="64" font-size="11" fill="#fff">CPU</text><rect x="130" y="25" width="14" height="70" fill="var(--g)" opacity=".7"/><rect x="150" y="25" width="14" height="70" fill="var(--g)" opacity=".7"/><text x="125" y="108" font-size="10" fill="var(--m)">RAM</text><rect x="30" y="130" width="150" height="14" fill="var(--w)" opacity=".7"/><text x="30" y="160" font-size="10" fill="var(--m)">PCIe</text><rect x="220" y="110" width="50" height="50" fill="var(--b)"/><text x="225" y="138" font-size="10" fill="var(--t)">Chipset</text><rect x="260" y="30" width="40" height="30" fill="var(--b)"/><text x="262" y="50" font-size="10" fill="var(--t)">I/O</text></svg>';return x};
+V.sum=()=>{const L=S.hist[0],g=R.gl,cn=navigator.connection,b=R.bat,
+card=(t,v,s,src)=>'<div class="card"><small>'+t+' '+tag(src)+'</small><b>'+E(v)+'</b><small>'+E(s||'')+'</small></div>',
+nd='No disponible en el navegador',x=(c,re)=>invGet(c,re),mdl=x('pc',/modelo|model/i),cp=x('cpu',/modelo|model/i),rm=x('ram',/total|capac/i),gm=x('gpu',/modelo|model/i);
+return '<h2>Resumen del sistema</h2>'+legend()+'<div class="row"><div class="gauge" style="--v:'+(L?L.pct:0)+'"><i>'+(L?L.pct+'%':'—')+'</i></div><div><b>Cobertura de datos reales</b><div class="m">Porcentaje de comprobaciones de API superadas en la última auditoría.<br>'+(L?'Última: '+dt(L.t):'Aún no se ha ejecutado ninguna.')+'</div><button class="pri" data-a="audit">Ejecutar auditoría</button></div></div>'+
+'<div class="grid">'+card('Equipo',mdl?mdl.v:eq(),mdl?'Modelo importado':'Fabricante y modelo: '+nd,mdl?mdl.src:'REAL')+
+card('Sistema operativo',(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||nd,R.uah?(R.uah.architecture||'')+' '+(R.uah.bitness||'')+' bits':'',(navigator.platform||navigator.userAgentData)?'REAL':'N/D')+
+card('Procesador',cp?cp.v:nd,'Hilos lógicos: '+(navigator.hardwareConcurrency||nd),cp?cp.src:'N/D')+
+card('Memoria RAM',rm?rm.v:(navigator.deviceMemory?'≈ '+navigator.deviceMemory+' GB visibles al navegador':nd),'Valor del navegador ≠ RAM física',rm?rm.src:(navigator.deviceMemory?'REAL':'N/D'))+
+card('Tarjeta gráfica',gm?gm.v:(g&&g.unm?g.renderer:nd),g?'WebGL '+g.v:'WebGL no disponible',gm?gm.src:(g&&g.unm?'REAL':'N/D'))+
+card('Pantalla',screen.width+' × '+screen.height,'×'+devicePixelRatio+' · '+screen.colorDepth+' bits','REAL')+
+card('Almacenamiento',invGet('sto',/capacidad|capacity|size/i)?invGet('sto',/capacidad|capacity|size/i).v:nd,R.est?'Cuota del sitio: '+fmtB(R.est.quota):'',invGet('sto',/capacidad|capacity|size/i)?'IMPORTADA':'N/D')+
+card('Red',navigator.onLine?'En línea':'Sin conexión',cn?cn.effectiveType+' · '+cn.downlink+' Mbit/s est.':'Network Information no disponible','REAL')+
+card('Batería',b?Math.round(b.level*100)+' %'+(b.charging?' (cargando)':''):'No disponible','','REAL'===(b?'REAL':'')?'REAL':'N/D')+
+card('Estado de la auditoría',L?L.adv.length?L.adv.length+' advertencia(s)':'Sin incidencias':'Pendiente',S.inv.length+' registros importados','REAL')+'</div>'+
+(L?'<h3>Comprobaciones de la última auditoría</h3>'+tbl(['Comprobación','Resultado'],L.ch.map(c=>[c[0],c[1]?'✔ Disponible':'✖ No disponible'])):'')};
+async function audit(){setStatus('Ejecutando auditoría…',30);await gather();const n=navigator;
+const ch=[['Núcleos lógicos (hardwareConcurrency)',!!n.hardwareConcurrency],['Memoria del dispositivo (deviceMemory)',!!n.deviceMemory],['Heap JS (performance.memory)',!!performance.memory],['WebGL',!!R.gl],['Renderizador GPU sin enmascarar',!!(R.gl&&R.gl.unm)],['Web Workers',!!window.Worker],['API de batería',!!R.bat],['Network Information',!!n.connection],['Estimación de almacenamiento',!!R.est],['localStorage',lsOK()],['Dispositivos multimedia',!!R.dev],['WebUSB',!!n.usb],['Inventario importado',S.inv.some(r=>r.src==='IMPORTADA')]];
+const pct=Math.round(ch.filter(x=>x[1]).length/ch.length*100),adv=[],m=performance.memory;
+if(!n.onLine)adv.push('Sin conexión a Internet');if(R.bat&&R.bat.level<.2&&!R.bat.charging)adv.push('Batería por debajo del 20 %');if(m&&m.usedJSHeapSize/m.jsHeapSizeLimit>.8)adv.push('Heap JS por encima del 80 %');
+if(!S.inv.some(r=>r.src==='IMPORTADA'))adv.push('Sin inventario importado: sensores, SMART y datos de placa no verificados');
+S.hist.unshift({t:Date.now(),name:eq(),ch,pct,adv});S.hist=S.hist.slice(0,30);adv.forEach(warn);save();setStatus('Auditoría completada',100);log('Auditoría: '+pct+' % de cobertura');go('sum');setTimeout(()=>setStatus('Listo',0),1500)}
+V.his=()=>'<h2>Historial de auditorías</h2>'+(S.hist.length?S.hist.map((h,i)=>'<details><summary>'+dt(h.t)+' · '+E(h.name)+' · cobertura '+h.pct+' %</summary>'+tbl(['Comprobación','Resultado'],h.ch.map(c=>[c[0],c[1]?'✔':'✖']))+(h.adv.length?'<div class="note">'+h.adv.map(E).join('<br>')+'</div>':'')+'<button data-a="hdel" data-i="'+i+'">Eliminar esta auditoría</button></details>').join(''):'<div class="note">Sin auditorías. Pulsa «Ejecutar auditoría» en el resumen.</div>');
+V.imp=()=>'<h2>Importar inventario</h2><div class="note">Admite JSON, CSV y TXT (clave: valor). El contenido se trata como no confiable: solo se lee como texto, nunca se ejecuta. Máx. 5 MB por archivo. Todo se procesa en este equipo.</div><div class="row"><button class="pri" data-a="pick">Seleccionar archivos…</button><button data-a="demo">Cargar ejemplo demostrativo (SIMULADO)</button><button data-a="undemo">Quitar datos simulados</button><button data-a="expinv">Exportar inventario normalizado (JSON)</button><button data-a="clrinv">Vaciar inventario</button></div>'+legend()+'<h3>Archivos importados ('+S.inv.length+' registros)</h3>'+tbl(['Archivo','Fecha','Registros','Categorías detectadas','Errores','Desconocidos','Incompletos'],S.imps.map(i=>[i.f,dt(i.t),i.n,i.cats.join(', '),i.err.join('; ')||'—',i.unk,i.inc]))+'<h3>Registros</h3>'+tbl(['Categoría','Parámetro','Valor','Fuente'],S.inv.slice(0,1500).map(x=>[nm(x.c),x.k,x.v,x.src]));
+const KB=[['Procesador, núcleos, hilos y caché','Un núcleo ejecuta instrucciones; los hilos (SMT) permiten dos flujos por núcleo. La caché L1/L2/L3 reduce el acceso a RAM. Parámetros: frecuencia base/turbo, TDP, ISA (x86-64, ARM).','Reposo habitual 30–50 °C; en carga sostenida depende del modelo (consulta el límite del fabricante).','Throttling por temperatura o potencia. Revisa refrigeración, pasta térmica y planes de energía.'],['Memoria RAM','DDR3/DDR4/DDR5; la velocidad se expresa en MT/s y las latencias (CL) en ciclos. Dos canales duplican el ancho de bus teórico.','DDR4-3200: ≈25 GB/s por canal teórico (valor orientativo).','Errores aleatorios, pantallazos azules. Usa una prueba nativa de memoria (p. ej. MemTest86); el navegador no puede hacerla.'],['Chipset, BIOS y UEFI','El chipset conecta CPU, almacenamiento y periféricos. BIOS/UEFI inicializa el hardware y arranca el SO; UEFI añade Secure Boot y particiones GPT.','Actualiza el firmware solo con la herramienta del fabricante y con alimentación estable.','Arranque lento o fallos tras cambios de hardware: restablece valores predeterminados.'],['Bus PCI Express','Enlaces punto a punto con carriles (x1…x16). Cada generación duplica aproximadamente el ancho de banda.','PCIe 3.0 ≈ 1 GB/s por carril; 4.0 ≈ 2 GB/s; 5.0 ≈ 4 GB/s (aprox. por sentido).','Una GPU o NVMe que negocia menos carriles de los esperados: revisa ranura y BIOS.'],['Almacenamiento HDD y SSD','HDD: platos giratorios. SSD SATA: flash tras interfaz SATA III (≈ 550 MB/s reales). NVMe: flash sobre PCIe, de cientos a miles de MB/s.','SMART: vigila sectores reasignados/pendientes y desgaste. Valores dependientes del fabricante.','Ruidos, lentitud o sectores reasignados: haz copia de seguridad y consulta SMART con una herramienta nativa.'],['Tarjetas gráficas','La GPU procesa gráficos y cálculo paralelo; la VRAM almacena texturas y búfers. Parámetros: shaders, reloj, ancho de memoria, TGP.','Temperatura en carga habitual 60–85 °C según modelo (orientativo).','Artefactos visuales, cuelgues del controlador: actualiza controladores y comprueba la temperatura.'],['Sensores, temperaturas, voltajes y consumo','Los sensores los leen la placa y los controladores; el navegador no puede acceder a ellos. Los carriles ATX deben mantenerse dentro de ±5 %.','+12 V: 11,4–12,6 V; +5 V: 4,75–5,25 V; +3,3 V: 3,14–3,47 V.','Voltajes inestables apuntan a la fuente de alimentación. Contrasta siempre con una segunda herramienta.'],['Redes Ethernet y Wi-Fi','Ethernet 1 Gbit/s ofrece ≈ 940 Mbit/s útiles. Wi-Fi depende de banda (2,4/5/6 GHz), canal, distancia y estándar.','Latencia local < 5 ms en cable; < 20 ms típicamente en Wi-Fi sano.','Pérdida de paquetes o RTT alto: prueba cable, otro canal Wi-Fi y reinicio del router.'],['Sistemas operativos','Gestionan procesos, memoria virtual, controladores y permisos. Windows, macOS y Linux exponen inventarios distintos (msinfo32, system_profiler, lshw).','—','Para datos completos exporta un inventario con la herramienta de tu SO e impórtalo aquí.'],['Benchmarks y diagnóstico preventivo','Un benchmark JavaScript mide el rendimiento relativo del navegador en condiciones concretas; no es un diagnóstico del hardware.','Compara solo ejecuciones con la misma duración y el mismo equipo.','Para prevención: copias de seguridad, SMART periódico, limpieza de polvo y control de temperaturas.']];
+V.kb=()=>'<h2>Base de conocimiento</h2><div class="note">Los valores de referencia son orientativos: dependen del modelo y de las condiciones de funcionamiento.</div>'+KB.map(k=>'<details><summary><b>'+k[0]+'</b></summary><p>'+k[1]+'</p><p><b>Valores de referencia:</b> '+k[2]+'</p><p><b>Problemas habituales y diagnóstico:</b> '+k[3]+'</p></details>').join('');
+
+/* --- Herramienta de conectividad (HTTP, no ICMP) --- */
+const netTool=()=>'<h3>Prueba de conectividad</h3><div class="note">Mide el tiempo de respuesta HTTP hacia la URL que indiques (no es ping ICMP ni la velocidad de Internet). Solo se hace al pulsar el botón y está sujeta a las restricciones del navegador.</div><div class="row"><input type="text" id="nu" placeholder="https://destino.ejemplo" size="34"><select id="nn"><option>5<option>10</select><button data-a="net">Probar</button></div><div id="r-net"></div>';
+async function netT(){const u=$('#nu').value.trim();if(!/^https?:\/\//i.test(u))return toast('Introduce una URL que empiece por http:// o https://');const n=+$('#nn').value,tt=[];let ko=0;$('#r-net').textContent='Probando…';
+for(let i=0;i<n;i++){const c=new AbortController(),to=setTimeout(()=>c.abort(),5000),s=performance.now();try{await fetch(u,{mode:'no-cors',cache:'no-store',signal:c.signal});tt.push(performance.now()-s)}catch(e){ko++;log('Fallo en '+u+': '+e.name)}clearTimeout(to)}
+const el=$('#r-net');if(el)el.innerHTML=tt.length?'Respuestas '+tt.length+'/'+n+' · mín '+Math.min(...tt).toFixed(0)+' ms · media '+(tt.reduce((a,b)=>a+b,0)/tt.length).toFixed(0)+' ms · máx '+Math.max(...tt).toFixed(0)+' ms · pérdida '+(ko/n*100).toFixed(0)+' % '+tag('REAL'):'Sin respuesta ('+n+' fallos) '+tag('REAL')}
+
+/* --- Pruebas: Worker para CPU/memoria, WebGL, lectura de archivos --- */
+function WK(){onmessage=e=>{const t=e.data.type,ms=e.data.ms,res=[],T=()=>performance.now();
+const run=(name,fn,sh,k)=>{const s=T(),lim=s+ms*sh;let it=0,v=0;while(T()<lim){v+=fn();it++}const el=(T()-s)/1000;res.push({n:name,v:it/el*(k||1),it:it,u:k?'MB/s':'iter/s'})};
+if(t==='cpu'){run('Enteros (bucle 2·10⁵)',()=>{let a=0;for(let i=0;i<2e5;i++)a=(a*31+i)|0;return a},.25);
+run('Coma flotante (√·sen 10⁵)',()=>{let a=0;for(let i=1;i<1e5;i++)a+=Math.sqrt(i)*Math.sin(i);return a},.25);
+const N=48,A=new Float64Array(N*N).map((_,i)=>i%7),B=A.slice();
+run('Matrices 48×48',()=>{const C=new Float64Array(N*N);for(let i=0;i<N;i++)for(let j=0;j<N;j++){let s=0;for(let k=0;k<N;k++)s+=A[i*N+k]*B[k*N+j];C[i*N+j]=s}return C[5]},.25);
+run('Ordenación de 20 000 valores',()=>{const a=new Float64Array(2e4);let x=12345;for(let i=0;i<a.length;i++){x=(x*1103515245+12345)&0x7fffffff;a[i]=x}a.sort();return a[0]},.25)}
+else{const n=1<<20,a=new Float64Array(n),b=new Float64Array(n);
+run('Escritura (8 MB)',()=>{for(let i=0;i<n;i++)a[i]=i;return a[7]},.34,8);
+run('Lectura (8 MB)',()=>{let s=0;for(let i=0;i<n;i++)s+=a[i];return s},.33,8);
+run('Copia de bloque (8 MB)',()=>{b.set(a);return b[3]},.33,8)}
+postMessage({res:res})}}
+const WSRC='('+WK.toString()+')()';
+const TI={cpu:['Carga computacional (CPU)','Enteros, coma flotante, matrices y ordenación en un Web Worker con semillas fijas. Puntos = suma(iter/s de cada subprueba) ÷ 100.'],mem:['Rendimiento de memoria (JavaScript)','Escritura, lectura y copia de un bloque de 8 MB. Mide JavaScript, no la RAM física. Puntos = media de MB/s.'],gpu:['Renderizado (WebGL)','Dibuja triángulos rotatorios y mide FPS y tiempo de fotograma. Puntos = FPS medio × miles de triángulos.'],sto:['Lectura de archivos locales','Lee por bloques el archivo que elijas y mide MB/s. No mide la escritura ni el rendimiento completo de la unidad (la caché del SO altera el resultado).']};
+const tcard=(t,x)=>'<div class="card" style="margin:10px 0"><b>'+TI[t][0]+'</b><small>'+TI[t][1]+'</small><div class="row">'+(t==='sto'?'<input type="file" id="sf">':'<label>Duración <select id="d-'+t+'"><option>5<option selected>10<option>20<option>30</select> s</label>')+(t==='gpu'?'<label>Triángulos <select id="gn"><option>2000<option selected>5000<option>20000</select></label>':'')+'<button class="pri" data-a="start" data-t="'+t+'" id="b-'+t+'">Iniciar</button><button data-a="stop" id="x-'+t+'" disabled>Detener</button></div><div class="bar"><div id="p-'+t+'"></div></div>'+(t==='gpu'?'<canvas id="gc" width="480" height="240" style="max-width:100%;display:none;margin-top:6px"></canvas>':'')+'<div id="r-'+t+'"></div></div>';
+V.ben=()=>'<h2>Pruebas de rendimiento</h2><div class="note">Son benchmarks de JavaScript: sirven para comparar ejecuciones en condiciones iguales, no para diagnosticar el hardware.</div>'+['cpu','mem','gpu','sto'].map(t=>tcard(t)).join('')+'<h3>Comparación de ejecuciones</h3><div class="row"><label>Evolución de <select id="ev" data-in="ev"><option value="cpu">CPU<option value="mem">Memoria<option value="gpu">GPU<option value="sto">Lectura de archivos</select></label><button data-a="clrruns">Borrar resultados</button><button data-a="expruns">Exportar CSV</button></div><canvas class="ch" id="evc"></canvas><div id="cmp"></div><h3>Registro de incidencias</h3><pre id="log"></pre>';
+V.dia=()=>'<h2>Diagnóstico y pruebas de estabilidad</h2><div class="note">Un benchmark satisfactorio no es un diagnóstico completo del hardware. Ninguna prueba es destructiva ni modifica el sistema; todas se pueden detener.</div>'+['cpu','mem','gpu'].map(t=>tcard(t)).join('')+'<div class="card" style="margin:10px 0"><b>Conectividad</b>'+netTool()+'</div><div class="card"><b>Consistencia de los datos importados</b><small>Detecta duplicados contradictorios, campos vacíos y valores fuera de rango.</small><div class="row"><button class="pri" data-a="con">Comprobar</button></div><div id="r-con"></div></div><h3>Registro de incidencias</h3><pre id="log"></pre>';
+function consist(){const iss=[],seen={};S.inv.forEach(x=>{const k=x.c+'|'+x.k.toLowerCase();if(k in seen&&seen[k]!==x.v)iss.push('Valores distintos en «'+x.k+'»: «'+seen[k]+'» y «'+x.v+'»');seen[k]=x.v;if(!x.v.trim())iss.push('Campo vacío: '+x.k);if(x.c==='tmp'&&/\d/.test(x.v)){const n=parseFloat(x.v);if(n<-20||n>130)iss.push('Temperatura fuera de rango: '+x.k+' = '+x.v)}});
+$('#r-con').innerHTML=S.inv.length?(iss.length?'<div class="note">'+iss.slice(0,40).map(E).join('<br>')+'</div>':'Sin incoherencias en '+S.inv.length+' registros.'):'No hay inventario importado que verificar.';iss.forEach(i=>log(i))}
+const T={cur:null};
+function ui(t,on){['cpu','mem','gpu','sto'].forEach(k=>{const b=$('#b-'+k),x=$('#x-'+k);if(b)b.disabled=on;if(x)x.disabled=!(on&&t===k)})}
+function endT(){if(!T.cur)return;clearInterval(T.cur.iv);if(T.cur.w)T.cur.w.terminate();if(T.cur.raf)cancelAnimationFrame(T.cur.raf);const t=T.cur.t;T.cur=null;ui(t,false);const p=$('#p-'+t);if(p)p.style.width='0'}
+function stopT(){if(!T.cur)return;const t=T.cur.t;endT();log('Prueba «'+t+'» detenida por el usuario');const r=$('#r-'+t);if(r)r.innerHTML='<div class="note">Prueba detenida: no se guarda resultado.</div>'}
+function startT(t){if(T.cur)return toast('Ya hay una prueba en curso');const ms=(+($('#d-'+t)||{value:10}).value)*1000;T.cur={t:t,ms:ms,t0:performance.now()};ui(t,true);log('Inicio de «'+t+'»');
+T.cur.iv=setInterval(()=>{if(!T.cur)return;const p=$('#p-'+t),f=t==='sto'?T.cur.pr||0:Math.min(1,(performance.now()-T.cur.t0)/ms);if(p)p.style.width=f*100+'%'},200);
+if(t==='gpu')return gpuT(ms);if(t==='sto')return stoT();
+if(!window.Worker){log('Web Workers no disponibles');return endT()}
+let w;try{w=new Worker(URL.createObjectURL(new Blob([WSRC],{type:'text/javascript'})))}catch(e){log('No se pudo crear el Worker: '+e.message);toast('Este navegador bloquea Workers desde un Blob');return endT()}
+T.cur.w=w;const wd=setTimeout(()=>{if(T.cur&&T.cur.w===w){log('Tiempo de espera agotado en «'+t+'»');endT()}},ms+8000);
+w.onmessage=e=>{clearTimeout(wd);const d=e.data.res;endT();fin(t,d.map(x=>({n:x.n,v:x.v,u:x.u})),t==='cpu'?Math.round(d.reduce((a,x)=>a+x.v,0)/100):Math.round(d.reduce((a,x)=>a+x.v,0)/d.length),t==='cpu'?'puntos':'MB/s',ms/1000)};
+w.onerror=e=>{clearTimeout(wd);log('Error en Worker: '+e.message);endT()}}
+function gpuT(ms){const cv=$('#gc');cv.style.display='block';const gl=cv.getContext('webgl');if(!gl){log('WebGL no disponible');toast('WebGL no disponible');return endT()}
+const N=+$('#gn').value,sh=(ty,s)=>{const o=gl.createShader(ty);gl.shaderSource(o,s);gl.compileShader(o);return o},pg=gl.createProgram();
+gl.attachShader(pg,sh(gl.VERTEX_SHADER,'attribute vec2 p;uniform float a;varying vec2 v;void main(){float s=sin(a),c=cos(a);gl_Position=vec4(mat2(c,-s,s,c)*p,0.,1.);v=p;}'));
+gl.attachShader(pg,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying vec2 v;void main(){gl_FragColor=vec4(.5+.5*v,.6,.4);}'));gl.linkProgram(pg);
+if(!gl.getProgramParameter(pg,gl.LINK_STATUS)){log('Error al enlazar el shader');return endT()}gl.useProgram(pg);
+const a=new Float32Array(N*6);let x=7;const rnd=()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296};
+for(let i=0;i<N;i++){const cx=rnd()*2-1,cy=rnd()*2-1;a.set([cx,cy,cx+.03,cy,cx,cy+.03],i*6)}
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);const loc=gl.getAttribLocation(pg,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);const ua=gl.getUniformLocation(pg,'a');
+let fr=0,last=performance.now(),mx=0;const s0=last;
+const loop=now=>{if(!T.cur||T.cur.t!=='gpu')return;gl.viewport(0,0,cv.width,cv.height);gl.clear(gl.COLOR_BUFFER_BIT);gl.uniform1f(ua,now/1000);gl.drawArrays(gl.TRIANGLES,0,N*3);fr++;mx=Math.max(mx,now-last);last=now;
+if(now-s0>=ms){const fps=fr/((now-s0)/1000);endT();fin('gpu',[{n:'FPS medio',v:fps,u:'FPS'},{n:'Fotograma más lento',v:mx,u:'ms'},{n:'Triángulos/s',v:fps*N,u:'tri/s'}],Math.round(fps*N/1000),'puntos',ms/1000)}else T.cur.raf=requestAnimationFrame(loop)};
+T.cur.raf=requestAnimationFrame(loop)}
+async function stoT(){const f=($('#sf')||{}).files&&$('#sf').files[0];if(!f){toast('Selecciona primero un archivo');return endT()}
+const cs=4194304,s=performance.now();let off=0;try{while(off<f.size&&T.cur&&T.cur.t==='sto'){await f.slice(off,off+cs).arrayBuffer();off+=cs;T.cur.pr=Math.min(1,off/f.size)}}catch(e){log('Error de lectura: '+e.message);return endT()}
+if(!T.cur)return;const el=(performance.now()-s)/1000;endT();fin('sto',[{n:'Lectura de '+f.name+' ('+fmtB(f.size)+')',v:f.size/1048576/Math.max(el,.001),u:'MB/s'}],Math.round(f.size/1048576/Math.max(el,.001)),'MB/s',0)}
+function fin(t,det,score,unit,dur){const r={t:Date.now(),type:t,dur:dur,score:score,unit:unit,det:det,env:(navigator.hardwareConcurrency||'?')+'|'+navigator.userAgent};S.runs.unshift(r);S.runs=S.runs.slice(0,100);save();log('«'+t+'» terminada: '+score+' '+unit);
+const mx=Math.max(...det.map(d=>d.v)),el=$('#r-'+t);if(el)el.innerHTML='<b>Puntuación: '+score+' '+unit+'</b> '+tag('REAL')+'<table class="t">'+det.map(d=>'<tr><td>'+E(d.n)+'</td><td>'+d.v.toFixed(d.v<100?1:0)+' '+d.u+'</td><td><div class="bar"><div style="width:'+(d.u==='ms'?100:d.v/mx*100)+'%"></div></div></td></tr>').join('')+'</table>';cmpR()}
+const TN={cpu:'CPU',mem:'Memoria',gpu:'GPU',sto:'Archivos'};
+function cmpR(){const c=$('#cmp');if(!c)return;c.innerHTML=S.runs.length?tbl(['Fecha','Prueba','Duración','Puntuación','Resultados individuales','Diferencia'],S.runs.map((r,i)=>{const p=S.runs.slice(i+1).find(q=>q.type===r.type&&q.dur===r.dur&&q.env===r.env&&q.unit===r.unit);return[dt(r.t),TN[r.type]||r.type,r.dur?r.dur+' s':'—',r.score+' '+r.unit,r.det.map(d=>d.n+': '+d.v.toFixed(1)+' '+d.u).join(' · '),p?((r.score-p.score)/p.score*100).toFixed(1)+' %':'Sin ejecución comparable']})):'<div class="note">Aún no hay ejecuciones guardadas.</div>';
+const sel=$('#ev');if(sel)chart($('#evc'),S.runs.filter(r=>r.type===sel.value).map(r=>r.score).reverse(),{})}
+
+/* --- Gráficos en canvas --- */
+function chart(cv,data,o){if(!cv)return;const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;const x=cv.getContext('2d');x.scale(dpr,dpr);const cs=getComputedStyle(document.documentElement);x.clearRect(0,0,w,h);x.font='11px sans-serif';x.fillStyle=cs.getPropertyValue('--m');x.strokeStyle=cs.getPropertyValue('--b');
+const v=data.filter(a=>a!=null);if(!v.length){x.fillText('Sin datos disponibles en este navegador',10,h/2);return}
+const mx=(Math.max.apply(null,v)||1)*1.1;for(let i=0;i<=4;i++){const y=8+(h-24)*i/4;x.beginPath();x.moveTo(34,y);x.lineTo(w,y);x.stroke();x.fillText((mx*(1-i/4)).toFixed(mx<10?1:0),0,y+4)}
+x.strokeStyle=(o&&o.c)||cs.getPropertyValue('--a');x.lineWidth=2;x.beginPath();let f=1;data.forEach((a,i)=>{if(a==null)return;const px=34+(w-38)*(data.length<2?.5:i/(data.length-1)),py=8+(h-24)*(1-a/mx);if(f){x.moveTo(px,py);f=0}else x.lineTo(px,py)});x.stroke();if(v.length===1){x.fillStyle=x.strokeStyle;x.fillRect(34+(w-38)/2-3,8+(h-24)*(1-v[0]/mx)-3,6,6)}}
+
+/* --- Monitorización --- */
+const M={id:null,paused:false,d:[],last:0};
+V.mon=()=>'<h2>Monitorización en tiempo real</h2><div class="note">Un navegador no mide el uso de CPU. La «actividad de la aplicación» es el retraso del bucle de eventos de esta pestaña. La memoria es el heap de JavaScript, no la RAM del equipo.</div><div class="row"><button class="pri" data-a="mstart" id="m1">Iniciar</button><button data-a="mpause" id="m2">Pausar</button><button data-a="mcont" id="m3">Continuar</button><button data-a="mstop" id="m4">Detener</button><button data-a="mreset">Reiniciar gráficos</button><button data-a="mexp">Exportar CSV</button><label>Cada <select id="mi"><option value="1000">1 s<option value="2000">2 s<option value="5000">5 s</select></label><span id="mst" class="m"></span></div><div class="grid"><div><small>Heap JS (MB) '+tag('REAL')+'</small><canvas class="ch" id="c1"></canvas></div><div><small>Retraso del bucle de eventos (ms) '+tag('REAL')+'</small><canvas class="ch" id="c2"></canvas></div><div><small>Ancho de banda estimado (Mbit/s) '+tag('REAL')+'</small><canvas class="ch" id="c3"></canvas></div><div><small>Batería (%) '+tag('REAL')+'</small><canvas class="ch" id="c4"></canvas></div></div>';
+function mui(){const on=!!M.id;const s=(i,v)=>{const b=$('#m'+i);if(b)b.disabled=!v};s(1,!on);s(2,on&&!M.paused);s(3,on&&M.paused);s(4,on);const t=$('#mst');if(t)t.textContent=on?(M.paused?'En pausa':'Midiendo · '+M.d.length+' muestras'):'Detenido'}
+function drawM(){const g=k=>M.d.map(x=>x[k]);chart($('#c1'),g('heap'));chart($('#c2'),g('lag'),{c:'#f2a900'});chart($('#c3'),g('down'),{c:'#22c27c'});chart($('#c4'),g('bat'),{c:'#22c27c'});mui()}
+function mtick(){const now=performance.now(),lag=Math.max(0,now-M.last-M.iv);M.last=now;if(M.paused)return;const m=performance.memory,c=navigator.connection,b=R.bat;M.d.push({t:Date.now(),heap:m?m.usedJSHeapSize/1048576:null,lag:lag,down:c?c.downlink:null,rtt:c?c.rtt:null,bat:b?b.level*100:null});if(M.d.length>300)M.d.shift();drawM()}
+function mstart(){if(M.id)return;M.iv=+($('#mi')||{value:1000}).value;M.paused=false;M.last=performance.now();M.id=setInterval(mtick,M.iv);mui();log('Monitorización iniciada')}
+function mstop(){clearInterval(M.id);M.id=null;M.paused=false;mui()}
+
+/* --- Informes --- */
+const SEC={res:['Resumen general'],hw:['Hardware general',['pc','mb','chip','bios','pci','usb','aud','bat']],cpu:['Procesador',['cpu']],ram:['Memoria',['ram']],gpu:['Gráficos',['gpu']],sto:['Almacenamiento',['sto']],net:['Red',['net']],sw:['Software',['os','sw','drv','web']],sen:['Sensores',['sen','tmp','fan','vol','pow']],ben:['Benchmarks'],adv:['Advertencias']};
+const SENS=/serie|serial|\bmac\b|direcci[oó]n ip|\bip\b|uuid/i;
+V.rep=()=>'<h2>Informes</h2><div class="note">Selecciona las secciones. Los datos sensibles (números de serie, MAC, IP) se omiten salvo que lo autorices.</div><div class="row">'+Object.keys(SEC).map(k=>'<label><input type="checkbox" class="rc" value="'+k+'" checked> '+SEC[k][0]+'</label>').join('')+'</div><label><input type="checkbox" id="rs"'+(S.sens?' checked':'')+'> Incluir datos potencialmente sensibles</label><div class="row"><button class="pri" data-a="rx" data-f="html">HTML</button><button data-a="rx" data-f="json">JSON</button><button data-a="rx" data-f="csv">CSV</button><button data-a="rx" data-f="txt">TXT</button><button data-a="rx" data-f="pdf">Imprimir / guardar como PDF</button></div><h3>Vista previa</h3><pre id="rv"></pre>';
+function buildRep(){const sel=[...document.querySelectorAll('.rc:checked')].map(c=>c.value),al=($('#rs')||{}).checked,L=S.hist[0],out=[];
+const fl=r=>r.filter(x=>al||!SENS.test(x[0])),cov=L?L.pct+' % ('+L.ch.filter(x=>x[1]).length+'/'+L.ch.length+' comprobaciones)':'Auditoría no ejecutada';
+sel.forEach(k=>{if(k==='res')out.push([SEC.res[0],[['Equipo',eq(),'REAL'],['Fecha',new Date().toLocaleString('es-ES'),'REAL'],['Sistema operativo conocido',(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'No disponible','REAL'],['Cobertura de datos reales',cov,'REAL'],['Registros importados',S.inv.length,'IMPORTADA']]]);
+else if(k==='ben')out.push([SEC.ben[0],S.runs.slice(0,20).map(r=>[dt(r.t)+' · '+(TN[r.type]||r.type)+(r.dur?' ('+r.dur+' s)':''),r.score+' '+r.unit,'REAL'])]);
+else if(k==='adv')out.push([SEC.adv[0],(L?L.adv:[]).concat(W,['Los benchmarks de JavaScript no sustituyen a un diagnóstico completo del hardware.']).map(a=>['Aviso',a,'REAL'])]);
+else out.push([SEC[k][0],fl(SEC[k][1].flatMap(rowsFor))])});
+const nd=out.reduce((a,s)=>a+s[1].filter(r=>r[2]==='N/D').length,0);
+return{eq:eq(),t:new Date().toLocaleString('es-ES'),secs:out,concl:['Cobertura de datos reales: '+cov+'.','Campos no disponibles en el navegador: '+nd+'; se completan importando un inventario.','Conclusiones basadas solo en las comprobaciones realizadas; no constituyen un diagnóstico completo del hardware.']}}
+const toTXT=r=>'PC AUDIT LAB — Informe\n'+r.eq+' · '+r.t+'\n\n'+r.secs.map(s=>'## '+s[0]+'\n'+s[1].map(x=>'- '+x[0]+': '+x[1]+'  ['+x[2]+']').join('\n')).join('\n\n')+'\n\n## Conclusiones\n'+r.concl.map(c=>'- '+c).join('\n');
+const toHTML=r=>'<!DOCTYPE html><html lang="es"><meta charset="utf-8"><title>Informe PC AUDIT LAB</title><style>body{font:14px system-ui;max-width:900px;margin:24px auto;color:#13213a}h1{color:#1a5fd1}table{width:100%;border-collapse:collapse;margin-bottom:18px}td{border-bottom:1px solid #d2dbe9;padding:5px 8px;vertical-align:top}td:last-child{color:#586a88;font-size:12px;white-space:nowrap}</style><h1>PC AUDIT LAB — Informe de auditoría</h1><p>'+E(r.eq)+' · '+E(r.t)+'</p>'+r.secs.map(s=>'<h2>'+E(s[0])+'</h2><table>'+s[1].map(x=>'<tr><td>'+E(x[0])+'</td><td>'+E(x[1])+'</td><td>'+E(x[2])+'</td></tr>').join('')+'</table>').join('')+'<h2>Conclusiones</h2><ul>'+r.concl.map(c=>'<li>'+E(c)+'</li>').join('')+'</ul></html>';
+const q=s=>'"'+String(s).replace(/"/g,'""')+'"';
+function repExport(f){const r=buildRep();if(f==='html')dl('informe-pcaudit.html',toHTML(r),'text/html');else if(f==='json')dl('informe-pcaudit.json',JSON.stringify(r,null,1),'application/json');else if(f==='csv')dl('informe-pcaudit.csv','sección,parámetro,valor,fuente\n'+r.secs.flatMap(s=>s[1].map(x=>[s[0],x[0],x[1],x[2]].map(q).join(','))).join('\n'),'text/csv');else if(f==='txt')dl('informe-pcaudit.txt',toTXT(r));
+else{const w=window.open('','_blank');if(!w)return toast('El navegador bloqueó la ventana emergente');w.document.write(toHTML(r));w.document.close();w.focus();w.print()}}
+
+/* --- Navegación --- */
+let cur='sum';
+function tree(qs){qs=(qs||'').toLowerCase();const a=x=>'<a data-a="go" data-id="'+x[0]+'" class="'+(x[0]===cur?'on':'')+'" tabindex="0"><span>'+x[1]+'</span>'+x[2]+'</a>';$('#nav').innerHTML='<input type="text" id="sq" placeholder="Buscar componente (Enter)…" style="width:100%" value="'+E(qs)+'" aria-label="Buscar"><h4>Categorías</h4>'+CATS.filter(x=>x[2].toLowerCase().includes(qs)).map(a).join('')+'<h4>Herramientas</h4>'+TOOLS.filter(x=>x[2].toLowerCase().includes(qs)).map(a).join('');const s=$('#sq');if(qs){s.focus();s.setSelectionRange(qs.length,qs.length)}}
+function go(id){if(T.cur)stopT();cur=id;const m=$('#main');m.innerHTML=id==='q'?V.q:(V[id]||gen)(id);m.scrollTop=0;
+if(id!=='q')$('#s2').textContent='Fuente: '+(['mon','ben','dia','web'].includes(id)?'REAL / medición local':id==='imp'?'IMPORTADA / SIMULADA':'REAL + IMPORTADA');
+document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.id===id));$('#nav').classList.remove('open');
+if(id==='mon')drawM();if(id==='ben'||id==='dia'){cmpR();const l=$('#log');if(l)l.textContent=LOG.slice(0,60).join('\n')}if(id==='rep')rv()}
+const rv=()=>{const p=$('#rv');if(p)p.textContent=toTXT(buildRep())};
+function search(q){q=q.toLowerCase().trim();if(q.length<2)return;const rows=CATS.filter(c=>!['sum','dia','ben','rep'].includes(c[0])).flatMap(c=>rowsFor(c[0]).filter(r=>r[2]!=='N/D'&&(r[0]+' '+r[1]).toLowerCase().includes(q)).map(r=>[c[2],r[0],r[1],r[2]]));
+V.q='<h2>Resultados para «'+E(q)+'»</h2>'+(rows.length?tbl(['Categoría','Parámetro','Valor','Fuente'],rows):'<div class="note">Sin coincidencias en datos reales ni importados.</div>');go('q')}
+function dlg(h){const d=$('#dlg');d.innerHTML=h;d.showModal()}
+function cfg(){dlg('<h3>Configuración</h3><label>Nombre del equipo <input type="text" id="cn" value="'+E(S.name)+'"></label><div class="row"><button class="pri" data-a="cfgsave">Guardar</button><button data-a="expall">Exportar todos mis datos (JSON)</button></div><div class="row"><button data-a="del" data-w="hist">Borrar historial</button><button data-a="del" data-w="runs">Borrar benchmarks</button><button data-a="del" data-w="inv">Borrar inventario</button><button data-a="del" data-w="all">Borrar todo</button></div><div class="note">Todo se guarda solo en este navegador (localStorage). No se envía nada a ningún servidor.</div><button data-a="close">Cerrar</button>')}
+function theme(t){S.theme=t;document.documentElement.dataset.t=t;$('#thb').textContent=t==='light'?'☀':'☾';save();if(cur==='mon')drawM();if(cur==='ben')cmpR()}
+
+/* --- Acciones (delegación de eventos) --- */
+const ACT={
+go:b=>go(b.dataset.id),menu:()=>$('#nav').classList.toggle('open'),refresh:async()=>{setStatus('Actualizando…',40);await gather();go(cur);setStatus('Listo',0);toast('Datos actualizados')},
+theme:()=>theme(document.documentElement.dataset.t==='light'?'dark':'light'),report:()=>go('rep'),cfg:cfg,close:()=>$('#dlg').close(),
+cfgsave:()=>{S.name=$('#cn').value.trim().slice(0,60);save();$('#eq').textContent=eq();$('#dlg').close();toast('Guardado')},
+expall:()=>dl('pcaudit-datos.json',JSON.stringify(S,null,1),'application/json'),
+del:b=>{const w=b.dataset.w;if(!confirm('¿Borrar los datos seleccionados? No se puede deshacer.'))return;if(w==='all'||w==='hist')S.hist=[];if(w==='all'||w==='runs')S.runs=[];if(w==='all'||w==='inv'){S.inv=[];S.imps=[]}save();$('#dlg').close();go(cur);toast('Datos borrados')},
+sort:th=>{const t=th.closest('table'),i=+th.dataset.i,d=th.dataset.d==='1'?-1:1;th.dataset.d=d===1?'1':'0';const rs=[...t.tBodies[0].rows];rs.sort((a,b)=>{const x=a.cells[i].textContent,y=b.cells[i].textContent,nx=parseFloat(x),ny=parseFloat(y);return(isNaN(nx)||isNaN(ny)?x.localeCompare(y,'es'):nx-ny)*d});rs.forEach(r=>t.tBodies[0].appendChild(r))},
+audit:audit,usb:async()=>{try{await navigator.usb.requestDevice({filters:[]});await gather();go('usb')}catch(e){toast('No se autorizó ningún dispositivo ('+e.name+')')}},
+net:netT,con:consist,start:b=>startT(b.dataset.t),stop:stopT,clrruns:()=>{S.runs=[];save();cmpR()},expruns:()=>dl('benchmarks-pcaudit.csv','fecha,prueba,duracion_s,puntuacion,unidad\n'+S.runs.map(r=>[new Date(r.t).toISOString(),r.type,r.dur,r.score,r.unit].join(',')).join('\n'),'text/csv'),
+mstart:mstart,mpause:()=>{M.paused=true;mui()},mcont:()=>{M.paused=false;M.last=performance.now();mui()},mstop:mstop,mreset:()=>{M.d=[];drawM()},
+mexp:()=>M.d.length?dl('monitor-pcaudit.csv','fecha,heap_MB,retraso_ms,ancho_banda_Mbps,rtt_ms,bateria_pct\n'+M.d.map(x=>[new Date(x.t).toISOString(),x.heap,x.lag.toFixed(1),x.down,x.rtt,x.bat].map(v=>v==null?'':v).join(',')).join('\n'),'text/csv'):toast('No hay mediciones que exportar'),
+pick:()=>$('#fi').click(),demo:()=>{S.inv=S.inv.filter(x=>x.src!=='SIMULADA').concat(DEMO);save();go('imp');toast('Datos SIMULADOS cargados: no son de tu equipo')},undemo:()=>{S.inv=S.inv.filter(x=>x.src!=='SIMULADA');save();go('imp')},
+expinv:()=>dl('inventario-normalizado.json',JSON.stringify(S.inv,null,1),'application/json'),clrinv:()=>{if(confirm('¿Vaciar el inventario?')){S.inv=[];S.imps=[];save();go('imp')}},
+hdel:b=>{S.hist.splice(+b.dataset.i,1);save();go('his')},rx:b=>repExport(b.dataset.f)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a]){try{ACT[b.dataset.a](b)}catch(x){warn('Error: '+x.message);log('Error: '+x.message)}}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sq')search(e.target.value);else if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.a==='go')ACT.go(e.target)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='sq'){tree(t.value)}else if(t.dataset.in==='flt'){const v=t.value.toLowerCase();t.nextElementSibling.querySelectorAll('tbody tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(v))}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='fi'){importFiles(t.files);t.value=''}else if(t.dataset.in==='ev')cmpR();else if(t.classList.contains('rc')||t.id==='rs'){if(t.id==='rs'){S.sens=t.checked;save()}rv()}else if(t.id==='mi'&&M.id){mstop();mstart()}});
+window.addEventListener('resize',()=>{if(cur==='mon')drawM();if(cur==='ben')cmpR()});
+window.addEventListener('online',()=>go(cur));window.addEventListener('offline',()=>{warn('Sin conexión a Internet');if(cur==='net'||cur==='sum')go(cur)});
+
+/* --- Arranque --- */
+(async()=>{theme(S.theme||(matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));if(!lsOK())warn('localStorage no disponible: no se guardarán resultados');
+$('#eq').textContent=eq();setInterval(()=>{$('#clk').textContent=new Date().toLocaleString('es-ES')},1000);tree();stat();
+setStatus('Consultando API del navegador…',30);await gather();setStatus('Listo',0);go('sum')})();
+</script></body></html>

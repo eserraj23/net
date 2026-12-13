@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CableBudget: presupuestos de cableado estructurado</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--ink:#0b1f3a;--mut:#5b6b7f;--line:#dbe3ee;--blue:#1d6fe0;--navy:#0b1f3a;--side:#0b1f3a;--warn:#b45309;--bad:#c0262d;--ok:#0f7b4f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1424;--card:#10213a;--ink:#e6edf7;--mut:#93a4bb;--line:#223653;--blue:#5aa2ff;--side:#06101f;--warn:#e0a24a;--bad:#ff7b80;--ok:#4fd1a0}}
+:root[data-theme="dark"]{--bg:#0a1424;--card:#10213a;--ink:#e6edf7;--mut:#93a4bb;--line:#223653;--blue:#5aa2ff;--side:#06101f;--warn:#e0a24a;--bad:#ff7b80;--ok:#4fd1a0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100%}
+.side{background:var(--side);color:#cfe0f7;padding:18px 12px;display:flex;flex-direction:column;gap:14px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:10px;align-items:center;color:#fff;padding:0 6px}.brand small{display:block;color:#8fb2e6;font-size:12px}
+nav{display:flex;flex-direction:column;gap:2px}
+nav button{display:flex;gap:10px;align-items:center;background:none;border:0;color:inherit;padding:9px 10px;border-radius:8px;font:inherit;cursor:pointer;text-align:left;white-space:nowrap}
+nav button:hover{background:#ffffff14}nav button.on{background:var(--blue);color:#fff}
+.by{margin-top:auto;font-size:12px;color:#8fb2e6;padding:0 8px}.by b{color:#fff;display:block;font-size:13px}
+.wrap{min-width:0;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 26px;background:var(--card);border-bottom:1px solid var(--line);gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:20px}h2{margin:0 0 12px;font-size:16px}
+.top span{color:var(--mut);font-size:13px;margin-right:10px}
+.tot{text-align:right}.tot small{display:block;color:var(--mut);font-size:12px}.tot b{font-size:22px;color:var(--blue)}
+main{padding:22px 26px;flex:1}
+footer{padding:14px 26px;border-top:1px solid var(--line);color:var(--mut);font-size:12px}footer b{color:var(--ink);font-size:13px;margin-right:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{margin:0}.kpi small{color:var(--mut);display:block}.kpi b{font-size:20px}
+.kpi.big{grid-column:1/-1;background:#0b1f3a;border-color:#0b1f3a;color:#fff;padding:22px}.kpi.big small{color:#9db7e0}.kpi.big b{font-size:34px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.don{display:flex;gap:18px;align-items:center;flex-wrap:wrap}.ring{width:150px;height:150px;border-radius:50%;position:relative;flex:none}
+.ring:after{content:"";position:absolute;inset:32px;background:var(--card);border-radius:50%}
+.leg{list-style:none;margin:0;padding:0;flex:1;min-width:180px}.leg li{display:flex;gap:8px;align-items:center;font-size:13px;padding:2px 0}.leg i{width:10px;height:10px;border-radius:2px;flex:none}.leg em{margin-left:auto;font-style:normal;color:var(--mut)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}label.w{grid-column:1/-1}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 8px;width:100%}
+:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-weight:600;color:var(--mut);font-size:13px;white-space:nowrap}td input{min-width:64px}td.d input{min-width:220px}.r{text-align:right;white-space:nowrap}
+.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer}.btn:hover{border-color:var(--blue)}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}.btn.x{padding:4px 9px;color:var(--bad)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:12px}.bar>*{width:auto}.bar input{min-width:260px}
+.al{padding:8px 10px;border-radius:6px;margin-bottom:6px;border-left:4px solid var(--line);background:var(--bg);font-size:14px}
+.al.bad{border-color:var(--bad)}.al.warn{border-color:var(--warn)}.al.ok{border-color:var(--ok)}
+.note{color:var(--mut);font-size:13px}.by2{color:var(--mut);font-size:13px}
+.mini{height:8px;background:var(--blue);border-radius:4px;min-width:2px}
+#doc{background:#fff;color:#111;padding:28px;border-radius:10px;border:1px solid var(--line);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#doc h2{font-size:15px;margin:18px 0 6px;color:#0b1f3a}#doc table td,#doc table th{border-color:#d5dce6;color:#111;padding:4px 6px;font-size:13px}
+#doc .sig{display:grid;grid-template-columns:1fr 1fr;gap:30px;margin-top:40px}#doc .sig div{border-top:1px solid #111;padding-top:4px;font-size:12px}
+@media (max-width:820px){.app{display:block}.side{position:static;height:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:10px}nav{flex-direction:row}.by,.brand small{display:none}main,.top,footer{padding-left:14px;padding-right:14px}.g2{grid-template-columns:1fr}}
+@media print{.side,.top,footer,.noprint{display:none!important}.app{display:block}main{padding:0}#doc{border:0;padding:0}body{background:#fff}}
+@media (prefers-reduced-motion:no-preference){main>*{animation:in .25s ease-out}@keyframes in{from{opacity:.4}}}
+</style></head><body>
+<div class="app">
+<aside class="side"><div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#5aa2ff" stroke-width="2"><circle cx="16" cy="6" r="3"/><circle cx="6" cy="25" r="3"/><circle cx="26" cy="25" r="3"/><path d="M16 9v7M16 16l-8 7M16 16l8 7"/></svg><div><b>CableBudget</b><small>Cableado estructurado</small></div></div>
+<nav id="nav"></nav><div class="by"><b>E.SERRA 2026/IA</b>Guardado automático en este navegador</div></aside>
+<div class="wrap"><header class="top"><div><h1 id="ttl"></h1><span id="bn"></span><span id="bs"></span></div><div class="tot"><small>Total con IVA</small><b id="tq"></b></div></header>
+<main id="main"></main>
+<footer><b>E.SERRA 2026/IA</b>Precios del catálogo orientativos y editables. Las verificaciones técnicas requieren certificación profesional.</footer></div></div>
+<script>
+const $=s=>document.querySelector(s),K='cablebudget-v1';
+const eur=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n||0);
+const num=(v,d=0)=>{v=parseFloat(String(v).replace(',','.'));return isFinite(v)?v:d};
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pvp=c=>c.cost*(1+c.margin/100),LAB='Mano de obra';
+const RK={'RACK-10-6U':6,'RACK-19-12':12,'RACK-19-24':24,'RACK-19-42':42};
+const COL=['#1d6fe0','#0b1f3a','#5aa2ff','#7b8ba3','#12a3b4','#9db7e0','#3d4f6b','#2a8f7a','#c7d2e2'];
+const CAT0=`CAB-C5E|Cable Cat 5e U/UTP LSZH|Cobre|m|0.28|35|Proveedor demo
+CAB-C6|Cable Cat 6 U/UTP LSZH|Cobre|m|0.38|35|Proveedor demo
+CAB-C6A|Cable Cat 6A F/UTP LSZH|Cobre|m|0.78|35|Proveedor demo
+CAB-C7|Cable Cat 7 S/FTP LSZH|Cobre|m|0.95|35|Proveedor demo
+CAB-C7A|Cable Cat 7A S/FTP LSZH|Cobre|m|1.25|35|Proveedor demo
+CAB-C8|Cable Cat 8.1 S/FTP LSZH|Cobre|m|1.9|35|Proveedor demo
+CAB-C6AE|Cable Cat 6A S/FTP exterior PE|Cobre|m|1.35|35|Proveedor demo
+FO-OS2-12|Fibra monomodo OS2 12 fibras|Fibra|m|1.4|30|Proveedor demo
+FO-OM4-12|Fibra multimodo OM4 12 fibras|Fibra|m|1.9|30|Proveedor demo
+PIG-LC|Pigtail LC OS2|Fibra|ud|3.2|40|Proveedor demo
+LAT-FO|Latiguillo óptico LC-LC 2 m|Fibra|ud|7.5|40|Proveedor demo
+BAN-EMP|Bandeja de empalme 12 fibras|Fibra|ud|18|35|Proveedor demo
+CAJ-ODF|Caja de distribución óptica 1U 24 LC|Fibra|ud|95|30|Proveedor demo
+RACK-10-6U|Rack 10 pulgadas 6U|Rack|ud|85|30|Proveedor demo
+RACK-19-12|Rack mural 19 pulgadas 12U|Rack|ud|190|30|Proveedor demo
+RACK-19-24|Armario 19 pulgadas 24U|Rack|ud|420|30|Proveedor demo
+RACK-19-42|Armario de suelo 19 pulgadas 42U|Rack|ud|780|30|Proveedor demo
+PP-12|Panel de parcheo 12 puertos Cat 6A|Rack|ud|34|35|Proveedor demo
+PP-24|Panel de parcheo 24 puertos Cat 6A|Rack|ud|58|35|Proveedor demo
+PP-48|Panel de parcheo 48 puertos Cat 6A|Rack|ud|120|35|Proveedor demo
+BAND|Bandeja de rack 1U|Rack|ud|14|35|Proveedor demo
+ORG|Organizador de cables 1U|Rack|ud|12|35|Proveedor demo
+REG|Regleta 8 tomas 1U|Rack|ud|22|35|Proveedor demo
+SAI|SAI 1500 VA para rack|Rack|ud|480|25|Proveedor demo
+SW-24NG|Switch no gestionable 24 puertos|Activos|ud|95|25|Proveedor demo
+SW-24|Switch gestionable 24 puertos L2|Activos|ud|210|25|Proveedor demo
+SW-24P|Switch PoE+ gestionable 24 puertos|Activos|ud|420|25|Proveedor demo
+RT|Router con VPN|Activos|ud|140|25|Proveedor demo
+FW|Firewall UTM|Activos|ud|450|25|Proveedor demo
+AP|Punto de acceso WiFi 6 PoE|Activos|ud|120|30|Proveedor demo
+ROS-S|Roseta simple RJ45 Cat 6A|Puesto|ud|4.8|40|Proveedor demo
+ROS-D|Roseta doble RJ45 Cat 6A|Puesto|ud|8.2|40|Proveedor demo
+RJ45|Conector RJ45 apantallado|Puesto|ud|0.9|40|Proveedor demo
+LAT-C6A|Latiguillo Cat 6A 2 m|Puesto|ud|3.2|40|Proveedor demo
+CAN-60|Canaleta 60x40 con tapa|Canalización|m|4.5|30|Proveedor demo
+TUB|Tubo corrugado 25 mm|Canalización|m|0.55|30|Proveedor demo
+BAN-MET|Bandeja metálica perforada 100 mm|Canalización|m|9.5|30|Proveedor demo
+ETQ|Etiquetado por toma|Accesorios|ud|0.35|40|Proveedor demo
+BRI|Bridas y consumibles (lote)|Accesorios|lote|25|30|Proveedor demo
+MO-TEND|Tendido de cable (por toma)|${LAB}|ud|18|30|Propio
+MO-ROS|Instalación de roseta|${LAB}|ud|6|30|Propio
+MO-CAN|Instalación de canalización|${LAB}|m|4|30|Propio
+MO-RACK|Montaje de rack|${LAB}|jornada|220|30|Propio
+MO-PP|Instalación de panel de parcheo|${LAB}|ud|25|30|Propio
+MO-FUS|Fusionado de fibra óptica|${LAB}|ud|9|30|Propio
+MO-CERT|Certificación de enlace de cobre|${LAB}|ud|6|30|Propio
+MO-CFO|Certificación de fibra óptica|${LAB}|ud|14|30|Propio
+MO-SW|Configuración de switch|${LAB}|hora|48|30|Propio
+MO-RT|Configuración de router|${LAB}|hora|55|30|Propio
+MO-AP|Configuración de punto de acceso|${LAB}|ud|20|30|Propio
+MO-ETQ|Etiquetado y documentación|${LAB}|ud|1.5|30|Propio
+MO-PM|Puesta en marcha|${LAB}|jornada|280|30|Propio
+MO-DESP|Desplazamiento|${LAB}|ud|30|30|Propio
+MO-DIET|Dietas|${LAB}|jornada|45|30|Propio
+MO-MANT|Mantenimiento|${LAB}|hora|45|30|Propio`;
+let S,V='dash',Q='';
+const cur=()=>S.b.find(x=>x.id===S.cur)||S.b[0];
+function nb(){const n=S.n++;return{id:Date.now()+n,num:'P-2026-'+String(n).padStart(3,'0'),date:new Date().toISOString().slice(0,10),status:'Borrador',m:{name:'',client:'',co:'',cif:'',addr:'',contact:'',tel:'',mail:'',desc:'',obs:''},c:{iva:21,ben:12,ind:4,dis:0,trav:0,val:30,plazo:'3 semanas',cond:'Pago 50 % al inicio y 50 % a la entrega. Materiales sujetos a disponibilidad del proveedor.'},k:{pu:40,tp:2,len:45,res:10,was:5,gro:20,cable:'CAB-C6A',poe:1},f:{type:'OS2',n:12,e:2,len:200,conn:'LC'},r:{size:24,items:[]},lines:[]}}
+function seed(){S={n:1,cat:CAT0.split('\n').map(r=>{const[a,b,c,d,e,f,g]=r.split('|');return{ref:a,desc:b,cat:c,unit:d,cost:+e,margin:+f,sup:g,obs:'Precio orientativo'}}),b:[]};const b=nb();Object.assign(b.m,{name:'Red de oficinas, edificio central (ejemplo)',client:'Gestoría Levante S.L.',co:'Instalaciones Demo S.L.',cif:'B12345678',addr:'Calle Mayor 12, Alcoy',contact:'Ana Pérez',tel:'965 000 000',mail:'ana@ejemplo.es',desc:'Cableado estructurado Cat 6A para 40 puestos, rack de comunicaciones, switches PoE+ y certificación de enlaces.',obs:'Falso techo accesible. Cuarto de comunicaciones en planta baja.'});S.b.push(b);S.cur=b.id;apply(b)}
+function load(){try{S=JSON.parse(localStorage.getItem(K))}catch(e){}if(!S||!S.b||!S.b.length)seed();S.b.forEach(x=>{x.f=x.f||{type:'OS2',n:12,e:2,len:200,conn:'LC'};x.r=x.r||{size:24,items:[]}});if(!S.cli){S.cli=[];S.b.forEach(x=>{if(x.m.client&&!S.cli.some(c=>c.name===x.m.client))S.cli.push({name:x.m.client,cif:'',addr:'',contact:x.m.contact,tel:x.m.tel,mail:x.m.mail})})}}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
+function calc(k){const t=k.pu*k.tp,m=t*k.len*(1+k.res/100)*(1+k.was/100),p=Math.ceil(t*(1+k.gro/100)),pp=Math.ceil(p/24),sw=Math.ceil(p/24),u=pp*2+sw+3,rk=[6,12,24,42].find(x=>x>=u*1.3)||42;return{t,m:Math.ceil(m),b:Math.ceil(m/305),p,pp,sw,lat:t*2,can:Math.ceil(k.pu*k.len*.15),u,rk}}
+function apply(b){const r=calc(b.k);b.lines=b.lines.filter(l=>l.auto!==1);const add=(ref,q)=>{const c=S.cat.find(x=>x.ref===ref);if(c&&q>0)b.lines.push({ref,desc:c.desc,cat:c.cat,unit:c.unit,qty:q,price:+pvp(c).toFixed(2),auto:1})};
+add(b.k.cable,r.m);add('ROS-S',r.t);add('PP-24',r.pp);add(b.k.poe?'SW-24P':'SW-24',r.sw);add('LAT-C6A',r.lat);add('ORG',r.pp);add('REG',2);add('RACK-'+(r.rk==6?'10-6U':'19-'+r.rk),1);add('SAI',1);add('CAN-60',r.can);add('ETQ',r.t);add('BRI',1);
+add('MO-TEND',r.t);add('MO-ROS',r.t);add('MO-CAN',r.can);add('MO-RACK',r.u>24?2:1);add('MO-PP',r.pp);add('MO-CERT',r.t);add('MO-SW',r.sw*1.5);add('MO-ETQ',r.t);add('MO-PM',1);add('MO-DESP',10)}
+function T(b){const s=f=>b.lines.filter(f).reduce((a,l)=>a+l.qty*l.price,0),mat=s(l=>l.cat!==LAB),lab=s(l=>l.cat===LAB),ind=(mat+lab)*b.c.ind/100,tr=b.c.trav,sub=mat+lab+ind+tr,ben=sub*b.c.ben/100,dis=(sub+ben)*b.c.dis/100,base=sub+ben-dis,iva=base*b.c.iva/100;return{mat,lab,ind,tr,ben,dis,base,iva,tot:base+iva}}
+function W(b){const w=[],k=b.k,r=calc(k),c=b.c;
+if(k.len>90)w.push(['bad','Longitud media de '+k.len+' m: supera los 90 m del enlace permanente (ISO/IEC 11801, EN 50173).']);else if(k.len+10>100)w.push(['warn','Con 10 m de latiguillos, el canal supera los 100 m.']);
+if(k.cable==='CAB-C8'&&k.len>30)w.push(['bad','Cat 8 limita el canal a unos 30 m.']);
+if(k.res<10)w.push(['warn','Reserva de cable inferior al 10 % recomendado.']);
+if(k.gro<15)w.push(['warn','Crecimiento previsto bajo: se aconseja dejar 15-25 % de puertos libres.']);
+const cap=b.lines.reduce((a,l)=>a+(RK[l.ref]||0)*l.qty,0);if(cap&&cap<r.u*1.3)w.push(['warn','Los racks de las partidas ('+cap+'U) no cubren '+r.u+'U de equipos más 30 % de reserva.']);
+if(c.iva<0||c.iva>30)w.push(['bad','IVA fuera de rango.']);if(b.lines.some(l=>!l.price))w.push(['warn','Hay partidas con precio 0.']);
+if(!b.lines.length)w.push(['warn','El presupuesto no tiene partidas.']);
+return w.length?w:[['ok','Sin avisos: los datos están dentro de los límites orientativos.']]}
+function valid(b){const m=b.m,e=[];if(!m.name.trim())e.push('Falta el nombre del proyecto.');if(!m.client.trim())e.push('Falta el cliente.');if(m.cif&&!/^[A-Z0-9]\d{7}[A-Z0-9]$/i.test(m.cif.trim()))e.push('El CIF/NIF no tiene un formato válido.');if(m.mail&&!/^\S+@\S+\.\S+$/.test(m.mail))e.push('El correo electrónico no es válido.');if(m.tel&&!/^[\d\s+()-]{9,}$/.test(m.tel))e.push('El teléfono no es válido.');return e}
+const alerts=a=>a.map(x=>Array.isArray(x)?`<div class="al ${x[0]}">${esc(x[1])}</div>`:`<div class="al warn">${esc(x)}</div>`).join('');
+const F=(l,p,v,t='text',x='')=>`<label>${l}<input type="${t}" data-f="${p}" value="${esc(v)}" ${x}></label>`;
+const NAV=[['dash','Panel'],['proj','Proyecto'],['cli','Clientes'],['calc','Cálculo de materiales'],['fib','Fibra óptica'],['rack','Rack'],['part','Partidas'],['diag','Esquema'],['cat','Catálogo'],['docs','Documentos'],['hist','Presupuestos']];
+const IC={dash:'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z',proj:'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',calc:'M5 3h14v18H5zM8 7h8M8 12h2M12 12h2M8 16h2M12 16h2',part:'M4 6h16M4 12h16M4 18h16',cat:'M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3zM9 9h5',docs:'M6 3h9l4 4v14H6zM14 3v5h5',hist:'M3 12a9 9 0 109-9M3 4v5h5M12 7v5l3 2',fib:'M3 8c6 0 6 8 12 8h6M3 13c6 0 6 4 12 4M3 18h8',rack:'M5 3h14v18H5zM5 8h14M5 13h14M8 17h2',diag:'M4 6h5v4H4zM15 4h5v4h-5zM15 16h5v4h-5zM9 8l6-2M9 8l6 10',cli:'M16 8a4 4 0 10-8 0 4 4 0 008 0zM4 21c0-4 4-6 8-6s8 2 8 6'};
+const ico=k=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="${IC[k]}"/></svg>`;
+function slices(b,t){const o={};b.lines.forEach(l=>o[l.cat]=(o[l.cat]||0)+l.qty*l.price);o['Costes indirectos']=t.ind+t.tr;o['Beneficio']=t.ben;return Object.entries(o).filter(x=>x[1]>0)}
+function calcHTML(b){const r=calc(b.k),R=[['Tomas de red',r.t,'ud'],['Cable de cobre con reserva y desperdicio',r.m,'m'],['Bobinas de 305 m',r.b,'ud'],['Puertos con crecimiento',r.p,'ud'],['Paneles de parcheo de 24',r.pp,'ud'],['Switches de 24 puertos',r.sw,'ud'],['Latiguillos (panel y puesto)',r.lat,'ud'],['Canalización (orientativa)',r.can,'m'],['Espacio de equipos',r.u,'U'],['Rack recomendado (con 30 % libre)',r.rk,'U']];
+return `<div class="card"><h2>Estimación de materiales</h2><div class="tw"><table><tbody>${R.map(x=>`<tr><td>${x[0]}</td><td class="r"><b>${x[1]}</b> ${x[2]}</td></tr>`).join('')}</tbody></table></div><p><button class="btn p" data-a="apply">Aplicar a las partidas</button></p><p class="note">Sustituye las partidas generadas antes; las partidas que añadas a mano se conservan.</p></div><div class="card"><h2>Verificaciones</h2>${alerts(W(b))}<p class="note">Referencias: ISO/IEC 11801, EN 50173, EN 50174-1/2 (separación respecto a instalaciones eléctricas) y TIA/EIA-568. Enlace permanente máximo 90 m y canal 100 m. Son estimaciones: el dimensionado final y la certificación los valida un profesional.</p></div>`}
+function rows(b,t){return b.lines.map((l,i)=>[l,i]).filter(x=>(x[0].cat===LAB)==(t==='L')).map(([l,i])=>`<tr><td class="d"><input data-l="${i}.desc" value="${esc(l.desc)}"></td><td><input data-l="${i}.unit" value="${esc(l.unit)}" size="6"></td><td><input type="number" step="any" data-l="${i}.qty" value="${l.qty}"></td><td><input type="number" step="any" data-l="${i}.price" value="${l.price}"></td><td class="r" id="a${i}">${eur(l.qty*l.price)}</td><td><button class="btn x" data-a="dell" data-i="${i}" aria-label="Eliminar partida">×</button></td></tr>`).join('')||'<tr><td colspan="6" class="note">Sin partidas. Añade una del catálogo.</td></tr>'}
+function sumHTML(b){const t=T(b);return `Materiales ${eur(t.mat)}, mano de obra ${eur(t.lab)}, indirectos ${eur(t.ind+t.tr)}, beneficio ${eur(t.ben)}, descuento ${eur(-t.dis)}. Base ${eur(t.base)}, IVA ${eur(t.iva)}. <b>Total ${eur(t.tot)}</b>`}
+function ctRows(){const q=Q.toLowerCase();return S.cat.map((c,i)=>[c,i]).filter(([c])=>!q||(c.ref+c.desc+c.cat+c.sup).toLowerCase().includes(q)).map(([c,i])=>`<tr>${['ref','desc','cat','unit'].map(f=>`<td><input data-c="${i}.${f}" value="${esc(c[f])}"></td>`).join('')}${['cost','margin'].map(f=>`<td><input type="number" step="any" data-c="${i}.${f}" value="${c[f]}"></td>`).join('')}<td class="r" id="pv${i}">${eur(pvp(c))}</td><td><input data-c="${i}.sup" value="${esc(c.sup)}"></td><td><input data-c="${i}.obs" value="${esc(c.obs)}"></td><td><button class="btn x" data-a="delc" data-i="${i}" aria-label="Eliminar producto">×</button></td></tr>`).join('')}
+function csv(b){const L=['Tipo;Referencia;Descripción;Unidad;Cantidad;Precio;Importe'];b.lines.forEach(l=>L.push([l.cat===LAB?'Mano de obra':'Material',l.ref||'',l.desc,l.unit,String(l.qty).replace('.',','),l.price.toFixed(2).replace('.',','),(l.qty*l.price).toFixed(2).replace('.',',')].join(';')));return L.join('\n')}
+const tbl=(b,t)=>`<table><thead><tr><th>Descripción</th><th>Ud.</th><th class="r">Cant.</th><th class="r">Precio</th><th class="r">Importe</th></tr></thead><tbody>${b.lines.filter(l=>(l.cat===LAB)==(t==='L')).map(l=>`<tr><td>${esc(l.desc)}</td><td>${esc(l.unit)}</td><td class="r">${l.qty}</td><td class="r">${eur(l.price)}</td><td class="r">${eur(l.qty*l.price)}</td></tr>`).join('')}</tbody></table>`;
+const VW={
+dash:b=>{const t=T(b),sl=slices(b,t),tot=sl.reduce((a,s)=>a+s[1],0)||1;let acc=0;const g=sl.map((s,i)=>{const a=acc/tot*100;acc+=s[1];return `${COL[i%COL.length]} ${a}% ${acc/tot*100}%`}).join(',')||'#dbe3ee 0 100%';
+return `<div class="cards"><div class="card kpi big"><small>Total del presupuesto, IVA incluido</small><b>${eur(t.tot)}</b></div>${[['Materiales',t.mat],['Mano de obra',t.lab],['Costes indirectos',t.ind+t.tr],['Beneficio',t.ben],['Base imponible',t.base],['IVA '+b.c.iva+' %',t.iva]].map(([l,v])=>`<div class="card kpi"><small>${l}</small><b>${eur(v)}</b></div>`).join('')}</div>
+<div class="g2"><div class="card"><h2>Distribución de costes</h2><div class="don"><div class="ring" style="background:conic-gradient(${g})"></div><ul class="leg">${sl.map((s,i)=>`<li><i style="background:${COL[i%COL.length]}"></i>${esc(s[0])}<em>${(s[1]/tot*100).toFixed(1)} %</em></li>`).join('')}</ul></div></div>
+<div class="card"><h2>Avisos técnicos y de datos</h2>${alerts(W(b).concat(valid(b)))}</div></div><p class="by2">Desarrollado por E.SERRA 2026/IA</p>`},
+proj:b=>{const m=b.m,c=b.c;return `<div class="card"><h2>Datos del proyecto</h2><div class="form">${F('Nombre del proyecto','m.name',m.name)}${F('Cliente','m.client',m.client,'text','list="cl"')}${F('Empresa instaladora','m.co',m.co)}${F('CIF/NIF','m.cif',m.cif)}${F('Dirección de la instalación','m.addr',m.addr)}${F('Persona de contacto','m.contact',m.contact)}${F('Teléfono','m.tel',m.tel,'tel')}${F('Correo electrónico','m.mail',m.mail,'email')}${F('Fecha','date',b.date,'date')}${F('Número de presupuesto','num',b.num)}<label class="w">Descripción de los trabajos<textarea rows="3" data-f="m.desc">${esc(m.desc)}</textarea></label><label class="w">Observaciones técnicas<textarea rows="3" data-f="m.obs">${esc(m.obs)}</textarea></label></div><datalist id="cl">${S.cli.map(x=>`<option value="${esc(x.name)}">`).join('')}</datalist><div id="vl" style="margin-top:12px">${alerts(valid(b))}</div></div>
+<div class="card"><h2>Condiciones económicas</h2><div class="form">${F('IVA (%)','c.iva',c.iva,'number','step="any"')}${F('Beneficio industrial (%)','c.ben',c.ben,'number','step="any"')}${F('Costes indirectos (%)','c.ind',c.ind,'number','step="any"')}${F('Descuento comercial (%)','c.dis',c.dis,'number','step="any"')}${F('Gastos de desplazamiento (€)','c.trav',c.trav,'number','step="any"')}${F('Validez (días)','c.val',c.val,'number')}${F('Plazo de ejecución','c.plazo',c.plazo)}<label class="w">Condiciones comerciales<textarea rows="2" data-f="c.cond">${esc(c.cond)}</textarea></label></div></div>`},
+calc:b=>{const k=b.k;return `<div class="card"><h2>Datos de la instalación</h2><div class="form">${F('Puestos de trabajo','k.pu',k.pu,'number','min="1"')}${F('Tomas por puesto','k.tp',k.tp,'number','min="1"')}${F('Longitud media del enlace (m)','k.len',k.len,'number')}${F('Reserva de cable (%)','k.res',k.res,'number')}${F('Desperdicio (%)','k.was',k.was,'number')}${F('Crecimiento de puertos (%)','k.gro',k.gro,'number')}<label>Cable de cobre<select data-f="k.cable">${S.cat.filter(c=>c.ref.startsWith('CAB')).map(c=>`<option value="${esc(c.ref)}" ${c.ref===k.cable?'selected':''}>${esc(c.desc)}</option>`).join('')}</select></label><label>Switches<select data-f="k.poe" data-n><option value="1" ${k.poe?'selected':''}>PoE+ gestionables</option><option value="0" ${k.poe?'':'selected'}>Gestionables sin PoE</option></select></label></div></div><div id="cr">${calcHTML(b)}</div>`},
+part:b=>`<div class="card"><h2>Añadir partida</h2><div class="bar"><input id="pick" list="cl2" placeholder="Busca por referencia o descripción"><datalist id="cl2">${S.cat.map(c=>`<option value="${esc(c.ref)} ${esc(c.desc)}">`).join('')}</datalist><button class="btn p" data-a="addp">Añadir del catálogo</button><button class="btn" data-a="addf">Partida libre</button></div></div>
+<div class="card"><h2>Materiales</h2><div class="tw"><table><thead><tr><th>Descripción</th><th>Ud.</th><th>Cantidad</th><th>Precio</th><th class="r">Importe</th><th></th></tr></thead><tbody>${rows(b,'M')}</tbody></table></div></div>
+<div class="card"><h2>Mano de obra y servicios</h2><div class="tw"><table><thead><tr><th>Descripción</th><th>Ud.</th><th>Cantidad</th><th>Precio</th><th class="r">Importe</th><th></th></tr></thead><tbody>${rows(b,'L')}</tbody></table></div></div><div class="card" id="tt">${sumHTML(b)}</div>`,
+cat:b=>`<div class="card"><h2>Catálogo de materiales y servicios</h2><p class="note">Datos de ejemplo con precios orientativos. Edita cualquier valor; el precio de venta es compra más margen.</p><div class="bar"><input id="q" placeholder="Buscar en el catálogo" value="${esc(Q)}"><button class="btn p" data-a="addc">Añadir producto</button></div><div class="tw"><table><thead><tr><th>Ref.</th><th>Descripción</th><th>Categoría</th><th>Ud.</th><th>Compra</th><th>Margen %</th><th class="r">Venta</th><th>Proveedor</th><th>Observaciones</th><th></th></tr></thead><tbody id="ctb">${ctRows()}</tbody></table></div></div>
+<div class="card"><h2>Importar y exportar</h2><textarea id="js" rows="4" placeholder="Pega aquí un catálogo en JSON para importarlo"></textarea><p class="bar"><button class="btn" data-a="dlc">Descargar catálogo JSON</button><button class="btn" data-a="expc">Mostrar JSON</button><button class="btn" data-a="impc">Importar JSON</button></p></div>`,
+docs:b=>{const t=T(b),m=b.m,r=calc(b.k),cp=S.cat.find(c=>c.ref===b.k.cable);return `<div class="bar noprint"><button class="btn p" data-a="print">Imprimir o guardar PDF</button><button class="btn" data-a="csv">Descargar CSV de partidas</button><button class="btn" data-a="bjs">Descargar presupuesto en JSON</button></div><textarea class="noprint" id="csvb" rows="6" hidden></textarea>
+<div id="doc"><h1 style="font-size:22px;color:#0b1f3a">Presupuesto ${esc(b.num)}</h1><p>Fecha ${esc(b.date)}. Validez ${b.c.val} días.</p><table><tr><td><b>Empresa instaladora</b><br>${esc(m.co)}<br>${esc(m.cif)}</td><td><b>Cliente</b><br>${esc(m.client)} ${esc((S.cli.find(c=>c.name===m.client)||{}).cif||'')}<br>${esc(m.contact)} ${esc(m.tel)}<br>${esc(m.mail)}</td></tr></table>
+<h2>Proyecto: ${esc(m.name)}</h2><p>${esc(m.addr)}</p><p>${esc(m.desc)}</p><h2>Materiales</h2>${tbl(b,'M')}<h2>Mano de obra y servicios</h2>${tbl(b,'L')}
+<h2>Resumen económico</h2><table><tr><td>Materiales</td><td class="r">${eur(t.mat)}</td></tr><tr><td>Mano de obra</td><td class="r">${eur(t.lab)}</td></tr><tr><td>Costes indirectos y desplazamiento</td><td class="r">${eur(t.ind+t.tr)}</td></tr><tr><td>Beneficio industrial ${b.c.ben} %</td><td class="r">${eur(t.ben)}</td></tr><tr><td>Descuento comercial ${b.c.dis} %</td><td class="r">${eur(-t.dis)}</td></tr><tr><td><b>Base imponible</b></td><td class="r"><b>${eur(t.base)}</b></td></tr><tr><td>IVA ${b.c.iva} %</td><td class="r">${eur(t.iva)}</td></tr><tr><td><b>Total</b></td><td class="r"><b>${eur(t.tot)}</b></td></tr></table>
+<h2>Esquema de la instalación</h2><div style="--card:#fff;--ink:#0b1f3a;--mut:#5b6b7f;--blue:#1d6fe0">${diagSVG(b)}${b.r.items.length?'<h2>Rack</h2>'+rackSVG(b).svg:''}</div><h2>Distribución de costes</h2>${chartHTML(b)}<h2>Condiciones</h2><p>Plazo de ejecución: ${esc(b.c.plazo)}. ${esc(b.c.cond)}</p>
+<h2>Memoria técnica</h2><p>Instalación de ${r.t} tomas para ${b.k.pu} puestos con ${esc(cp?cp.desc:b.k.cable)}, longitud media de ${b.k.len} m. Se prevén ${r.m} m de cable (reserva ${b.k.res} %, desperdicio ${b.k.was} %), ${r.pp} paneles de parcheo, ${r.sw} switches, ${r.lat} latiguillos y un rack de ${r.rk}U con ${b.k.gro} % de crecimiento de puertos.</p><p>Criterios: ISO/IEC 11801, EN 50173, EN 50174 y TIA/EIA-568; enlace permanente máximo 90 m, canal 100 m y separación respecto a instalaciones eléctricas. Cantidades estimadas: la certificación de enlaces y el dimensionado final requieren validación profesional. ${esc(m.obs)}</p>
+<div class="sig"><div>Firma de la empresa instaladora</div><div>Aceptación del cliente, fecha y firma</div></div></div>`},
+fib:b=>{const f=b.f;return `<div class="card"><h2>Enlaces de fibra óptica</h2><div class="form"><label>Tipo de fibra<select data-f="f.type">${['OS2','OM1','OM2','OM3','OM4','OM5'].map(t=>`<option ${t===f.type?'selected':''}>${t}</option>`).join('')}</select></label><label>Fibras por cable<select data-f="f.n" data-n>${[2,4,8,12,24,48,96].map(n=>`<option ${n===f.n?'selected':''}>${n}</option>`).join('')}</select></label>${F('Número de enlaces','f.e',f.e,'number','min="1"')}${F('Longitud por enlace (m)','f.len',f.len,'number')}<label>Conector<select data-f="f.conn">${['SC','LC','ST','FC'].map(t=>`<option ${t===f.conn?'selected':''}>${t}</option>`).join('')}</select></label></div></div><div id="fr">${fibHTML(b)}</div>`},
+cli:b=>`<div class="card"><h2>Clientes</h2><p class="bar"><button class="btn p" data-a="addcl">Nuevo cliente</button></p><div class="tw"><table><thead><tr><th>Nombre</th><th>CIF/NIF</th><th>Dirección fiscal</th><th>Contacto</th><th>Teléfono</th><th>Correo</th><th class="r">Presup.</th><th class="r">Total</th><th></th></tr></thead><tbody>${S.cli.map((c,i)=>{const bs=S.b.filter(x=>x.m.client===c.name),tt=bs.reduce((a,x)=>a+T(x).tot,0);return `<tr>${['name','cif','addr','contact','tel','mail'].map(f=>`<td><input data-cl="${i}.${f}" value="${esc(c[f])}"></td>`).join('')}<td class="r">${bs.length}</td><td class="r">${eur(tt)}</td><td class="r"><button class="btn" data-a="usecl" data-i="${i}">Usar en el abierto</button> <button class="btn x" data-a="delcl" data-i="${i}" aria-label="Eliminar cliente">×</button></td></tr>`}).join('')||'<tr><td colspan="9" class="note">Aún no hay clientes.</td></tr>'}</tbody></table></div></div>`,
+rack:b=>{const r=b.r,o=rackSVG(b),need=r.items.reduce((a,i)=>a+(UH[i.ref]||0)*i.qty,0),w=[];if(need>r.size)w.push(['bad','Los equipos ocupan '+need+'U y el rack solo tiene '+r.size+'U.']);else if(need>r.size*.8)w.push(['warn','Ocupación del '+Math.round(need/r.size*100)+' %: se aconseja dejar un 20-30 % libre para crecimiento.']);else w.push(['ok','Ocupación de '+need+'U sobre '+r.size+'U.']);
+return `<div class="card"><h2>Rack y componentes</h2><div class="bar"><label>Tamaño del rack (U)<select data-f="r.size" data-n>${[6,12,24,42].map(n=>`<option ${n===r.size?'selected':''}>${n}</option>`).join('')}</select></label><input id="rpick" list="rl" placeholder="Añadir equipo o panel"><datalist id="rl">${S.cat.filter(c=>UH[c.ref]).map(c=>`<option value="${esc(c.ref)} ${esc(c.desc)}">`).join('')}</datalist><button class="btn p" data-a="addrk">Añadir</button><button class="btn" data-a="genrk">Generar desde el cálculo</button></div><div class="tw"><table><thead><tr><th>Componente</th><th class="r">U</th><th>Cantidad</th><th class="r">Importe</th><th></th></tr></thead><tbody>${r.items.map((it,i)=>{const c=S.cat.find(x=>x.ref===it.ref)||{desc:'',cost:0,margin:0};return `<tr><td>${esc(it.ref)} ${esc(c.desc)}</td><td class="r">${UH[it.ref]||0}</td><td><input type="number" min="0" data-rk="${i}" value="${it.qty}"></td><td class="r">${eur(it.qty*pvp(c))}</td><td><button class="btn x" data-a="delrk" data-i="${i}" aria-label="Quitar componente">×</button></td></tr>`}).join('')||'<tr><td colspan="5" class="note">Sin componentes.</td></tr>'}</tbody></table></div><p><button class="btn p" data-a="applyr">Aplicar a las partidas</button></p><p class="note">Añade el rack, cada equipo por separado, tornillería, paneles ciegos y montaje. Sustituye las partidas de rack generadas por el cálculo o antes por esta pantalla.</p></div><div class="card"><h2>Alzado del rack</h2>${alerts(w)}<div class="tw">${o.svg}</div></div>`},
+diag:b=>`<div class="card"><h2>Esquema de la instalación</h2><div class="tw">${diagSVG(b)}</div><p class="note">Se genera con el cálculo, la fibra y las partidas del presupuesto abierto.</p></div>`,
+hist:b=>{const ts=S.b.map(x=>T(x));return `<div class="card"><h2>Historial de presupuestos</h2><p><button class="btn p" data-a="new">Nuevo presupuesto</button></p><div class="tw"><table><thead><tr><th>Número</th><th>Proyecto</th><th>Cliente</th><th>Fecha</th><th>Estado</th><th class="r">Total</th><th></th></tr></thead><tbody>${S.b.map((x,i)=>`<tr><td>${esc(x.num)}${x.id===S.cur?' (abierto)':''}</td><td>${esc(x.m.name)}</td><td>${esc(x.m.client)}</td><td>${esc(x.date)}</td><td><select data-st="${i}">${['Borrador','Enviado','Aceptado','Rechazado'].map(s=>`<option ${s===x.status?'selected':''}>${s}</option>`).join('')}</select></td><td class="r">${eur(ts[i].tot)}</td><td class="r"><button class="btn" data-a="open" data-i="${i}">Abrir</button> <button class="btn" data-a="dup" data-i="${i}">Duplicar</button> <button class="btn x" data-a="del" data-i="${i}" aria-label="Eliminar presupuesto">×</button></td></tr>`).join('')}</tbody></table></div></div>
+<div class="card"><h2>Importar y exportar presupuestos</h2><textarea id="jb" rows="4" placeholder="Pega aquí uno o varios presupuestos exportados en JSON"></textarea><p class="bar"><button class="btn p" data-a="impb">Importar presupuesto</button><button class="btn" data-a="dlall">Descargar todos en JSON</button></p></div><div class="card"><h2>Comparativa de costes</h2><div class="tw"><table><thead><tr><th>Presupuesto</th><th class="r">Materiales</th><th class="r">Mano de obra</th><th class="r">Beneficio</th><th class="r">Total</th><th>Frente al abierto</th></tr></thead><tbody>${S.b.map((x,i)=>{const o=T(b).tot,d=o?(ts[i].tot/o-1)*100:0;return `<tr><td>${esc(x.num)}</td><td class="r">${eur(ts[i].mat)}</td><td class="r">${eur(ts[i].lab)}</td><td class="r">${eur(ts[i].ben)}</td><td class="r">${eur(ts[i].tot)}</td><td>${x.id===S.cur?'Referencia':(d>0?'+':'')+d.toFixed(1)+' %'}</td></tr>`}).join('')}</tbody></table></div></div>`}};
+function hdr(b){$('#ttl').textContent=b.m.name||'Presupuesto sin título';$('#bn').textContent=b.num;$('#bs').textContent=b.status;$('#tq').textContent=eur(T(b).tot)}
+function render(){const b=cur();$('#nav').innerHTML=NAV.map(([k,l])=>`<button data-v="${k}" class="${V===k?'on':''}">${ico(k)}${l}</button>`).join('');$('#main').innerHTML=VW[V](b);hdr(b)}
+async function dl(name,data){try{const d=await claude.use('downloads');if(!d)return false;await d.save({filename:name,data});return true}catch(x){return !!(x&&x.code==='declined')}}
+const FR={OS2:.09,OM1:.1,OM2:.11,OM3:.12,OM4:.135,OM5:.17},FLIM={OM1:33,OM2:82,OM3:300,OM4:400,OM5:400},FAT={OS2:.4,OM1:3.5,OM2:3.5,OM3:3,OM4:3,OM5:3};
+function fcalc(b){const f=b.f,k=b.k;return{m:Math.ceil((f.len+20)*f.e*(1+k.res/100)*(1+k.was/100)),emp:2*f.n*f.e,pig:2*f.n*f.e,tr:Math.ceil(f.n/12)*2*f.e,odf:Math.ceil(f.n/24)*2*f.e,lat:f.n*f.e,cert:Math.ceil(f.n*f.e/2),loss:FAT[f.type]*f.len/1000+1.2}}
+function ens(ref,desc,unit,cost,mg,cat='Fibra'){let c=S.cat.find(x=>x.ref===ref);if(!c){c={ref,desc,cat,unit,cost:+cost.toFixed(2),margin:mg,sup:'Proveedor demo',obs:'Precio orientativo'};S.cat.push(c)}return c}
+function applyF(b){const f=b.f,r=fcalc(b);b.lines=b.lines.filter(l=>l.auto!==2);const add=(c,q)=>{if(c&&q>0)b.lines.push({ref:c.ref,desc:c.desc,cat:c.cat,unit:c.unit,qty:q,price:+pvp(c).toFixed(2),auto:2})},g=x=>S.cat.find(c=>c.ref===x);
+add(ens('FO-'+f.type+'-'+f.n,'Fibra '+(f.type==='OS2'?'monomodo ':'multimodo ')+f.type+' '+f.n+' fibras','m',.3+f.n*FR[f.type],30),r.m);add(ens('PIG-'+f.conn,'Pigtail '+f.conn+' '+f.type,'ud',3.2,40),r.pig);add(g('BAN-EMP'),r.tr);add(g('CAJ-ODF'),r.odf);add(g('LAT-FO'),r.lat);add(g('MO-FUS'),r.emp);add(g('MO-CFO'),r.cert)}
+function fibHTML(b){const f=b.f,r=fcalc(b),w=[],mm=f.type!=='OS2';if(mm&&f.len>FLIM[f.type])w.push(['warn','Alcance típico a 10 Gb/s en '+f.type+': '+FLIM[f.type]+' m. Con '+f.len+' m conviene OS2.']);if(!mm&&f.len>10000)w.push(['warn','Más de 10 km: revisa el presupuesto óptico del equipo.']);if(r.loss>(mm?2.6:6.2))w.push(['warn','Pérdida estimada de '+r.loss.toFixed(2)+' dB: supera el presupuesto típico de 10GBASE-'+(mm?'SR (2,6 dB)':'LR (6,2 dB)')+'.']);if(!w.length)w.push(['ok','Enlaces dentro de los límites orientativos. Se confirma con certificación de fibra.']);
+const R=[['Cable de fibra (reserva, desperdicio y 20 m de bucles por enlace)',r.m,'m'],['Empalmes por fusión (2 por fibra y enlace)',r.emp,'ud'],['Pigtails '+f.conn,r.pig,'ud'],['Bandejas de empalme de 12',r.tr,'ud'],['Cajas de distribución 1U de 24 puertos',r.odf,'ud'],['Latiguillos ópticos',r.lat,'ud'],['Certificaciones (pares dúplex)',r.cert,'ud'],['Pérdida estimada del enlace',r.loss.toFixed(2),'dB']];
+return `<div class="card"><h2>Estimación de fibra</h2><div class="tw"><table><tbody>${R.map(x=>`<tr><td>${x[0]}</td><td class="r"><b>${x[1]}</b> ${x[2]}</td></tr>`).join('')}</tbody></table></div><p><button class="btn p" data-a="applyf">Aplicar a las partidas</button></p><p class="note">Pérdida: atenuación del cable, 2 empalmes (0,1 dB) y 2 pares de conectores (0,5 dB). Sustituye las partidas de fibra generadas antes.</p></div><div class="card"><h2>Verificaciones</h2>${alerts(w)}</div>`}
+const UH={'PP-12':1,'PP-24':1,'PP-48':2,BAND:1,ORG:1,REG:1,SAI:2,'SW-24NG':1,'SW-24':1,'SW-24P':1,RT:1,FW:1,'CAJ-ODF':1},RR={6:'RACK-10-6U',12:'RACK-19-12',24:'RACK-19-24',42:'RACK-19-42'};
+function applyR(b){const r=b.r,RS=/^(RACK-|PP-|SW-|ORG|REG|SAI|BAND|MO-RACK|MO-PP|MO-SW)/;b.lines=b.lines.filter(l=>l.auto!==3&&!(l.auto===1&&RS.test(l.ref)));const g=x=>S.cat.find(c=>c.ref===x),add=(c,q)=>{if(c&&q>0)b.lines.push({ref:c.ref,desc:c.desc,cat:c.cat,unit:c.unit,qty:q,price:+pvp(c).toFixed(2),auto:3})},need=r.items.reduce((a,i)=>a+(UH[i.ref]||0)*i.qty,0),cnt=re=>r.items.filter(i=>re.test(i.ref)).reduce((a,i)=>a+i.qty,0);
+add(g(RR[r.size]),1);r.items.forEach(i=>add(g(i.ref),i.qty));add(ens('TORN','Kit de tornillería y tuercas jaula M6 (10 uds)','kit',4.5,40,'Rack'),Math.ceil(need/2));add(ens('CIEGO','Panel ciego 1U','ud',3.5,40,'Rack'),Math.max(0,Math.min(r.size-need,6)));add(g('MO-RACK'),r.size>24?2:1);add(g('MO-PP'),cnt(/^PP-/));add(g('MO-SW'),cnt(/^SW-/)*1.5)}
+function rackSVG(b){const r=b.r,H=16,W=240;let used=0,s='',g='';r.items.forEach(it=>{const c=S.cat.find(x=>x.ref===it.ref),h=UH[it.ref]||0;if(!c||!h)return;for(let n=0;n<it.qty;n++){if(used+h>r.size)return;const col=c.cat==='Activos'?'#12a3b4':/^(SAI|REG)/.test(c.ref)?'#3d4f6b':'#1d6fe0';s+=`<rect x="22" y="${used*H+1}" width="${W-30}" height="${h*H-2}" rx="2" fill="${col}"/><text x="30" y="${used*H+h*H/2+4}" font-size="10" fill="#fff">${esc(c.ref)}</text>`;used+=h}});for(let i=0;i<r.size;i++)g+=`<text x="2" y="${i*H+12}" font-size="8" fill="#7b8ba3">${i+1}</text><rect x="22" y="${i*H+1}" width="${W-30}" height="${H-2}" fill="none" stroke="#c7d2e2" stroke-dasharray="2 2"/>`;return{svg:`<svg viewBox="0 0 ${W} ${r.size*H+4}" width="${W}" role="img" aria-label="Alzado del rack">${g}${s}</svg>`,used}}
+function diagSVG(b){const k=b.k,r=calc(k),f=b.f,has=x=>b.lines.some(l=>l.ref===x),aps=b.lines.filter(l=>l.ref==='AP').reduce((a,l)=>a+l.qty,0),T1=(x,y,t,sz,c)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${sz}" style="fill:var(${c})">${esc(t)}</text>`,bx=(x,y,w,h,a,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" style="fill:var(--card);stroke:var(--blue);stroke-width:2"/>${T1(x+w/2,y+h/2+(c?-3:4),a,13,'--ink')}${c?T1(x+w/2,y+h/2+13,c,11,'--mut'):''}`,ln=(a,b2,c,d,z)=>`<path d="M${a} ${b2}L${c} ${d}" style="stroke:var(--blue);stroke-width:2;fill:none" ${z?'stroke-dasharray="6 4"':''}/>`,bar=(y,t,c)=>`<rect x="280" y="${y}" width="160" height="22" rx="3" fill="${c}"/><text x="360" y="${y+15}" text-anchor="middle" font-size="11" fill="#fff">${esc(t)}</text>`;
+let s=bx(10,115,90,50,'Internet')+ln(100,140,130,140)+bx(130,115,100,50,has('FW')?'Firewall':'Router',has('FW')&&has('RT')?'y router':'')+ln(230,140,260,140)+bx(260,50,200,180,'')+T1(360,78,'Rack '+r.rk+'U',14,'--ink')+bar(96,r.pp+' paneles de parcheo','#1d6fe0')+bar(126,r.sw+' switches','#12a3b4')+bar(156,'SAI y regletas','#3d4f6b')+ln(460,140,590,140)+T1(525,112,'Cable '+k.cable.replace('CAB-',''),11,'--ink')+T1(525,127,k.len+' m de media',11,'--mut')+bx(590,100,160,80,k.pu+' puestos',r.t+' tomas RJ45');
+if(aps>0)s+=ln(460,200,590,230)+bx(590,205,160,50,'Puntos de acceso',aps+' ud con PoE');if(f.e>0)s+=ln(360,230,360,270,1)+T1(372,255,f.type+' '+f.n+'F, '+f.e+' enlaces, '+f.len+' m',11,'--mut').replace('text-anchor="middle"','text-anchor="start"')+bx(260,270,200,40,'Edificio remoto',f.conn+', fusión');
+return `<svg viewBox="0 0 770 320" style="width:100%;max-width:770px;min-width:560px" role="img" aria-label="Esquema de la instalación">${s}</svg>`}
+function chartHTML(b){const t=T(b),sl=slices(b,t),tot=sl.reduce((a,s)=>a+s[1],0)||1,C=251.327;let o=0;const arcs=sl.map((s,i)=>{const l=s[1]/tot*C,e=`<circle cx="60" cy="60" r="40" fill="none" stroke="${COL[i%COL.length]}" stroke-width="22" stroke-dasharray="${l} ${C-l}" stroke-dashoffset="${-o}" transform="rotate(-90 60 60)"/>`;o+=l;return e}).join('');return `<div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 120 120" width="150" height="150" role="img" aria-label="Distribución de costes">${arcs}</svg><table style="flex:1;min-width:240px"><tbody>${sl.map((s,i)=>`<tr><td style="width:14px"><svg width="12" height="12"><rect width="12" height="12" fill="${COL[i%COL.length]}"/></svg></td><td>${esc(s[0])}</td><td class="r">${eur(s[1])}</td><td class="r">${(s[1]/tot*100).toFixed(1)} %</td><td style="width:90px"><svg width="90" height="8"><rect width="90" height="8" fill="#e5eaf1"/><rect width="${s[1]/tot*90}" height="8" fill="${COL[i%COL.length]}"/></svg></td></tr>`).join('')}</tbody></table></div>`}
+const setp=(o,p,v)=>{const a=p.split('.');while(a.length>1)o=o[a.shift()];o[a[0]]=v};
+document.addEventListener('click',e=>{const v=e.target.closest('[data-v]');if(v){V=v.dataset.v;render();scrollTo(0,0);return}
+const a=e.target.closest('[data-a]');if(!a)return;const b=cur(),i=+a.dataset.i,A=a.dataset.a;
+if(A==='apply'){apply(b);V='part'}else if(A==='applyf'){applyF(b);V='part'}else if(A==='addcl')S.cli.unshift({name:'Nuevo cliente',cif:'',addr:'',contact:'',tel:'',mail:''});else if(A==='delcl')S.cli.splice(i,1);else if(A==='usecl'){const c=S.cli[i];Object.assign(b.m,{client:c.name,contact:c.contact,tel:c.tel,mail:c.mail});V='proj'}
+else if(A==='addp'){const ref=($('#pick').value||'').split(' ')[0],c=S.cat.find(x=>x.ref===ref);if(!c){$('#pick').focus();return}b.lines.push({ref,desc:c.desc,cat:c.cat,unit:c.unit,qty:1,price:+pvp(c).toFixed(2)})}
+else if(A==='addf')b.lines.push({ref:'',desc:'Partida libre',cat:'Accesorios',unit:'ud',qty:1,price:0});
+else if(A==='dell')b.lines.splice(i,1);
+else if(A==='addc'){S.cat.unshift({ref:'NUEVO',desc:'Nuevo producto',cat:'Accesorios',unit:'ud',cost:0,margin:30,sup:'',obs:''});Q=''}
+else if(A==='delc')S.cat.splice(i,1);
+else if(A==='expc'){$('#js').value=JSON.stringify(S.cat,null,1);return}
+else if(A==='impc'){try{const j=JSON.parse($('#js').value);if(!Array.isArray(j)||!j.every(x=>x.ref&&x.desc))throw 0;S.cat=j.map(x=>({ref:x.ref,desc:x.desc,cat:x.cat||'Accesorios',unit:x.unit||'ud',cost:num(x.cost),margin:num(x.margin),sup:x.sup||'',obs:x.obs||''}))}catch(x){$('#js').value='JSON no válido: se espera una lista con ref y desc en cada producto.';return}}
+else if(A==='print'){try{print()}catch(x){}return}
+else if(A==='csv'||A==='bjs'){const j=A==='bjs',txt=j?JSON.stringify(b,null,1):csv(b);dl(b.num+(j?'-presupuesto.json':'-partidas.csv'),j?txt:'\ufeff'+txt).then(ok=>{if(!ok){const t=$('#csvb');t.hidden=false;t.value=txt;t.select()}});return}
+else if(A==='impb'){try{let j=JSON.parse($('#jb').value);if(!Array.isArray(j))j=[j];if(!j.length||!j.every(x=>x&&x.m&&x.c&&Array.isArray(x.lines)))throw 0;j.forEach(x=>{const n=S.n++;x.id=Date.now()+n;x.num='P-2026-'+String(n).padStart(3,'0');x.status='Borrador';x.date=x.date||new Date().toISOString().slice(0,10);x.m={name:'',client:'',co:'',cif:'',addr:'',contact:'',tel:'',mail:'',desc:'',obs:'',...x.m};x.c={iva:21,ben:12,ind:4,dis:0,trav:0,val:30,plazo:'',cond:'',...x.c};x.k={pu:40,tp:2,len:45,res:10,was:5,gro:20,cable:'CAB-C6A',poe:1,...x.k};x.f={type:'OS2',n:12,e:2,len:200,conn:'LC',...x.f};x.r=x.r&&Array.isArray(x.r.items)?x.r:{size:24,items:[]};x.lines=x.lines.map(l=>({ref:l.ref||'',desc:String(l.desc||''),cat:l.cat||'Accesorios',unit:l.unit||'ud',qty:num(l.qty),price:num(l.price),auto:l.auto}));if(x.m.client&&!S.cli.some(c=>c.name===x.m.client))S.cli.push({name:x.m.client,cif:'',addr:'',contact:x.m.contact,tel:x.m.tel,mail:x.m.mail});S.b.push(x)});S.cur=S.b[S.b.length-1].id;V='hist'}catch(x){$('#jb').value='JSON no válido: pega un presupuesto exportado con «Descargar presupuesto en JSON».';return}}
+else if(A==='dlall'){const txt=JSON.stringify(S.b,null,1);dl('presupuestos-cablebudget.json',txt).then(ok=>{if(!ok)$('#jb').value=txt});return}
+else if(A==='addrk'){const ref=($('#rpick').value||'').split(' ')[0];if(!UH[ref]){$('#rpick').focus();return}const it=b.r.items.find(x=>x.ref===ref);if(it)it.qty++;else b.r.items.push({ref,qty:1})}
+else if(A==='delrk')b.r.items.splice(i,1);
+else if(A==='genrk'){const c=calc(b.k);b.r.size=c.rk;b.r.items=[['PP-24',c.pp],['ORG',c.pp],[b.k.poe?'SW-24P':'SW-24',c.sw],['REG',2],['SAI',1]].map(x=>({ref:x[0],qty:x[1]}))}
+else if(A==='applyr'){applyR(b);V='part'}
+else if(A==='dlc'){const txt=JSON.stringify(S.cat,null,1);dl('catalogo-cablebudget.json',txt).then(ok=>{if(!ok)$('#js').value=txt});return}
+else if(A==='new'){const n=nb();S.b.push(n);S.cur=n.id;V='proj'}
+else if(A==='open'){S.cur=S.b[i].id;V='dash'}
+else if(A==='dup'){const c=JSON.parse(JSON.stringify(S.b[i])),n=S.n++;c.id=Date.now()+n;c.num='P-2026-'+String(n).padStart(3,'0');c.status='Borrador';c.m.name+=' (copia)';S.b.push(c)}
+else if(A==='del'){if(S.b.length<2)return;S.b.splice(i,1);if(!S.b.some(x=>x.id===S.cur))S.cur=S.b[0].id}
+save();render()});
+document.addEventListener('change',e=>{const el=e.target,b=cur(),val=(el.type==='number'||el.dataset.n!==undefined)?num(el.value):el.value;
+if(el.dataset.f){setp(b,el.dataset.f,val);if(V==='calc')$('#cr').innerHTML=calcHTML(b);if(V==='fib')$('#fr').innerHTML=fibHTML(b);if(V==='rack'){save();render();return}if(V==='proj')$('#vl').innerHTML=alerts(valid(b));if(el.dataset.f==='m.client'&&val){const c=S.cli.find(x=>x.name===val);if(c){['contact','tel','mail'].forEach(k=>{if(!b.m[k])b.m[k]=c[k]});save();render();return}S.cli.push({name:val,cif:'',addr:'',contact:b.m.contact,tel:b.m.tel,mail:b.m.mail})}}
+else if(el.dataset.l){const[i,f]=el.dataset.l.split('.'),l=b.lines[i];l[f]=val;if($('#a'+i))$('#a'+i).textContent=eur(l.qty*l.price);$('#tt').innerHTML=sumHTML(b)}
+else if(el.dataset.c){const[i,f]=el.dataset.c.split('.'),c=S.cat[i];c[f]=val;$('#pv'+i).textContent=eur(pvp(c))}
+else if(el.dataset.rk){b.r.items[+el.dataset.rk].qty=Math.max(0,val);save();render();return}
+else if(el.dataset.cl){const[i,f]=el.dataset.cl.split('.'),c=S.cli[i],o=c.name;c[f]=val;if(f==='name')S.b.forEach(x=>{if(x.m.client===o)x.m.client=val})}
+else if(el.dataset.st){S.b[+el.dataset.st].status=el.value}
+save();hdr(b)});
+document.addEventListener('input',e=>{if(e.target.id==='q'){Q=e.target.value;$('#ctb').innerHTML=ctRows()}});
+load();render();
+</script></body></html>

@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <!-- Chosen Palette: Warm Tech Neutrals & Slate Blue Accent -->
+    <!-- Application Structure Plan: Multi-panel interactive workspace with top navigation bar, categorized searchable device palette on the left, full-featured HTML5 dynamic canvas in the center with snap-to-grid and packet animation engine, reactive properties inspector on the right, and real-time network telemetry footer. -->
+    <!-- Visualization & Content Choices: Dynamic HTML5 Canvas for interactive network topology rendering, packet animation flow, signal range heatmaps, Chart.js for real-time throughput & latency telemetry charts. HTML DOM + FontAwesome for accessible controls and inspector UI. Strictly NO SVG elements used. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetSim Studio - Simulador de Redes de Ordenadores</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 200px;
+            max-height: 250px;
+        }
+        @media (min-width: 768px) {
+            .chart-container { height: 220px; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans h-screen flex flex-col overflow-hidden select-none">
+
+    <header class="h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4 z-20 shrink-0 shadow-xs">
+        <div class="flex items-center space-x-3">
+            <div class="bg-brand-600 text-white w-9 h-9 rounded-xl flex items-center justify-center shadow-sm">
+                <i class="fa-solid fa-network-wired text-base"></i>
+            </div>
+            <div>
+                <div class="flex items-center space-x-2">
+                    <input id="project-title" type="text" value="Red Campus Principal" class="font-bold text-slate-800 bg-transparent hover:bg-slate-100 focus:bg-white focus:ring-2 focus:ring-brand-500 rounded px-1.5 py-0.5 outline-none text-sm transition">
+                    <span class="text-[11px] text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200 font-medium" id="save-status"><i class="fa-solid fa-circle-check mr-1"></i> Sincronizado</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <button onclick="setTool('select')" id="tool-select" class="px-3 py-1.5 rounded-lg bg-white shadow-xs text-brand-600 text-xs font-semibold transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-arrow-pointer"></i><span class="hidden md:inline">Seleccionar (V)</span>
+            </button>
+            <button onclick="setTool('connect')" id="tool-connect" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-ethernet"></i><span class="hidden md:inline">Conectar (C)</span>
+            </button>
+            <button onclick="setTool('measure')" id="tool-measure" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-ruler-combined"></i><span class="hidden md:inline">Medir (M)</span>
+            </button>
+            <button onclick="setTool('delete')" id="tool-delete" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-trash-can"></i><span class="hidden md:inline">Eliminar (Del)</span>
+            </button>
+        </div>
+
+        <div class="flex items-center space-x-2">
+            <div class="flex items-center border-r border-slate-200 pr-2 space-x-1">
+                <button onclick="undo()" class="p-2 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition" title="Deshacer (Ctrl+Z)"><i class="fa-solid fa-rotate-left text-sm"></i></button>
+                <button onclick="redo()" class="p-2 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition" title="Rehacer (Ctrl+Y)"><i class="fa-solid fa-rotate-right text-sm"></i></button>
+            </div>
+
+            <button onclick="toggleSimulation()" id="sim-btn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs transition flex items-center space-x-2">
+                <i class="fa-solid fa-play" id="sim-icon"></i><span id="sim-text">Simular Tráfico</span>
+            </button>
+
+            <div class="relative">
+                <button onclick="toggleExportMenu()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-semibold shadow-xs transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-download"></i><span>Exportar</span><i class="fa-solid fa-chevron-down text-[10px]"></i>
+                </button>
+                <div id="export-menu" class="hidden absolute right-0 mt-2 w-52 bg-white border border-slate-200 rounded-xl shadow-xl py-1 z-50 text-xs">
+                    <button onclick="exportPNG()" class="w-full text-left px-4 py-2 text-slate-700 hover:bg-slate-100 flex items-center space-x-2"><i class="fa-solid fa-file-image w-4 text-brand-600"></i><span>Imagen PNG (Alta Res.)</span></button>
+                    <button onclick="exportPDF()" class="w-full text-left px-4 py-2 text-slate-700 hover:bg-slate-100 flex items-center space-x-2"><i class="fa-solid fa-file-pdf w-4 text-rose-600"></i><span>Informe en PDF</span></button>
+                    <div class="border-t border-slate-100 my-1"></div>
+                    <button onclick="exportJSON()" class="w-full text-left px-4 py-2 text-slate-700 hover:bg-slate-100 flex items-center space-x-2"><i class="fa-solid fa-file-code w-4 text-amber-600"></i><span>Guardar Proyecto (JSON)</span></button>
+                    <label class="w-full text-left px-4 py-2 text-slate-700 hover:bg-slate-100 flex items-center space-x-2 cursor-pointer"><i class="fa-solid fa-file-import w-4 text-emerald-600"></i><span>Cargar Proyecto (JSON)</span><input type="file" id="json-input" accept=".json" onchange="importJSON(event)" class="hidden"></label>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 overflow-hidden relative">
+
+        <aside class="w-64 bg-white border-r border-slate-200 flex flex-col z-10 shrink-0">
+            <div class="p-3 border-b border-slate-100">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                    <input type="text" id="palette-search" placeholder="Buscar equipo (ej. Router, AP)..." oninput="filterPalette(this.value)" class="w-full pl-8 pr-3 py-1.5 bg-slate-100 border-none rounded-lg text-xs focus:ring-2 focus:ring-brand-500 outline-none">
+                </div>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto p-3 space-y-4 no-scrollbar" id="palette-container">
+                <div>
+                    <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Red e Infraestructura</h3>
+                    <div class="grid grid-cols-2 gap-2" id="palette-red">
+                        <div draggable="true" ondragstart="onDragStart(event, 'router')" class="flex flex-col items-center justify-center p-2.5 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 border border-slate-200 rounded-xl cursor-grab transition group">
+                            <i class="fa-solid fa-server text-xl text-slate-600 group-hover:text-brand-600 mb-1"></i>
+                            <span class="text-[11px] font-medium text-slate-700 group-hover:text-brand-700">Router</span>
+                        </div>
+                        <div draggable="true" ondragstart="onDragStart(event, 'switch')" class="flex flex-col items-center justify-center p-2.5 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 border border-slate-200 rounded-xl cursor-grab transition group">
+                            <i class="fa-solid fa-network-wired text-xl text-slate-600 group-hover:text-brand-600 mb-1"></i>
+                            <span class="text-[11px] font-medium text-slate-700 group-hover:text-brand-700">Switch</span>
+                        </div>
+                        <div draggable="true" ondragstart="onDragStart(event, 'firewall')" class="flex flex-col items-center justify-center p-2.5 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 border border-slate-200 rounded-xl cursor-grab transition group">
+                            <i class="fa-solid fa-shield-halved text-xl text-slate-600 group-hover:text-brand-600 mb-1"></i>
+                            <span class="text-[11px] font-medium text-slate-700 group-hover:text-brand-700">Firewall</span>
+                        </div>
+                        <div draggable="true" ondragstart="onDragStart(event, 'ap')" class="flex flex-col items-center justify-center p-2.5 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 border border-slate-200 rounded-xl cursor-grab transition group">
+                            <i class="fa-solid fa-wifi text-xl text-slate-600 group-hover:text-brand-600 mb-1"></i>
+                            <span class="text-[11px] font-medium text-slate-700 group-hover:text-brand-700">AP Wi-Fi</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Dispositivos Finales</h3>
+                    <div class="grid grid-cols-2 gap-2" id="palette-endpoints">
+                        <div draggable="true" ondragstart="onDragStart(event, 'pc')" class="flex flex-col items-center justify-center p-2.5 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 border border-slate-200 rounded-xl cursor-grab transition group">
+                            <i class="fa-solid fa-desktop text-xl text-slate-600 group-hover:text-brand-600 mb-1"></i>
+                            <span class="text-[11px] font-medium text-slate-700 group-hover:text-brand-700">PC Sobremesa</span>
+                        </div>
+                        <div draggable="true" ondragstart="onDragStart(event, 'laptop')" class="flex flex-col items-center justify-center p-2.5 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 border border-slate-200 rounded-xl cursor-grab transition group">
+                            <i class="fa-solid fa-laptop text-xl text-slate-600 group-hover:text-brand-600 mb-1"></i>
+                            <span class="text-[11px] font-medium text-slate-700 group-hover:text-brand-700">Portátil</span>
+                        </div>
+                        <div draggable="true" ondragstart="onDragStart(event, 'server')" class="flex flex-col items-center justify-center p-2.5 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 border border-slate-200 rounded-xl cursor-grab transition group">
+                            <i class="fa-solid fa-database text-xl text-slate-600 group-hover:text-brand-600 mb-1"></i>
+                            <span class="text-[11px] font-medium text-slate-700 group-hover:text-brand-700">Servidor</span>
+                        </div>
+                        <div draggable="true" ondragstart="onDragStart(event, 'phone')" class="flex flex-col items-center justify-center p-2.5 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 border border-slate-200 rounded-xl cursor-grab transition group">
+                            <i class="fa-solid fa-mobile-screen-button text-xl text-slate-600 group-hover:text-brand-600 mb-1"></i>
+                            <span class="text-[11px] font-medium text-slate-700 group-hover:text-brand-700">Móvil</span>
+                        </div>
+                        <div draggable="true" ondragstart="onDragStart(event, 'printer')" class="flex flex-col items-center justify-center p-2.5 bg-slate-50 hover:bg-brand-50 hover:border-brand-300 border border-slate-200 rounded-xl cursor-grab transition group">
+                            <i class="fa-solid fa-print text-xl text-slate-600 group-hover:text-brand-600 mb-1"></i>
+                            <span class="text-[11px] font-medium text-slate-700 group-hover:text-brand-700">Impresora</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3 border-t border-slate-200 bg-slate-50 text-[11px] text-slate-500 text-center">
+                Arrastra un dispositivo al área de trabajo
+            </div>
+        </aside>
+
+        <main class="flex-1 relative bg-slate-50 overflow-hidden" id="canvas-container" ondragover="event.preventDefault()" ondrop="onCanvasDrop(event)">
+            <canvas id="topologyCanvas" class="absolute inset-0 w-full h-full cursor-crosshair"></canvas>
+
+            <div class="absolute top-4 left-4 bg-white/90 backdrop-blur border border-slate-200 rounded-xl p-1.5 shadow-sm flex items-center space-x-1 z-10 text-xs">
+                <button onclick="toggleGrid()" id="btn-grid" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition" title="Rejilla de Ajuste"><i class="fa-solid fa-border-all mr-1"></i>Rejilla</button>
+                <button onclick="toggleWifiCoverage()" id="btn-wifi" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition" title="Mostrar Cobertura Wi-Fi"><i class="fa-solid fa-wifi mr-1"></i>Cobertura</button>
+                <button onclick="clearCanvas()" class="px-2.5 py-1 rounded-lg hover:bg-rose-50 text-rose-600 font-medium transition" title="Limpiar Canvas"><i class="fa-solid fa-eraser mr-1"></i>Limpiar</button>
+            </div>
+
+            <div class="absolute bottom-4 left-4 bg-white/90 backdrop-blur border border-slate-200 px-3 py-1.5 rounded-xl shadow-xs text-xs font-semibold text-slate-600 flex items-center space-x-2 z-10">
+                <span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
+                <span id="active-tool-label">Herramienta: Seleccionar</span>
+            </div>
+        </main>
+
+        <aside class="w-72 bg-white border-l border-slate-200 flex flex-col z-10 shrink-0" id="inspector-panel">
+            <div class="p-3 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center space-x-2">
+                    <i class="fa-solid fa-sliders text-brand-600 text-sm"></i>
+                    <h2 class="font-bold text-xs text-slate-800 uppercase tracking-wider">Inspector</h2>
+                </div>
+                <span id="inspector-type" class="text-[10px] bg-slate-100 text-slate-600 font-mono px-2 py-0.5 rounded">Ninguno</span>
+            </div>
+
+            <div class="flex border-b border-slate-100 text-xs font-semibold text-slate-500">
+                <button onclick="switchTab('props')" id="tab-props" class="flex-1 py-2 text-center border-b-2 border-brand-600 text-brand-600">Propiedades</button>
+                <button onclick="switchTab('routes')" id="tab-routes" class="flex-1 py-2 text-center border-b-2 border-transparent hover:text-slate-700">Enrutamiento</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-4 no-scrollbar" id="inspector-content">
+                <div class="text-center py-16 text-slate-400 text-xs">
+                    <i class="fa-solid fa-mouse-pointer text-3xl mb-2 block text-slate-300"></i>
+                    Haz clic en un equipo o enlace para inspeccionar sus parámetros.
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <footer class="h-10 bg-white border-t border-slate-200 px-4 flex items-center justify-between text-xs text-slate-600 z-20 shrink-0">
+        <div class="flex items-center space-x-4">
+            <span id="stats-nodes"><i class="fa-solid fa-server mr-1 text-slate-400"></i>Nodos: 0</span>
+            <span id="stats-links"><i class="fa-solid fa-link mr-1 text-slate-400"></i>Enlaces: 0</span>
+            <span class="text-emerald-600 font-semibold" id="sim-status-indicator"><i class="fa-solid fa-circle text-[8px] mr-1"></i>Reposo</span>
+        </div>
+
+        <div class="flex items-center space-x-6">
+            <div class="flex items-center space-x-2">
+                <span class="text-slate-400">Velocidad:</span>
+                <input type="range" id="sim-speed" min="0.5" max="4" step="0.5" value="1" onchange="updateSimSpeed(this.value)" class="w-16 accent-brand-600">
+                <span id="sim-speed-val" class="font-mono text-[11px]">1.0x</span>
+            </div>
+            <div>Throughput: <strong class="text-slate-800 font-mono" id="metric-throughput">0 Mbps</strong></div>
+            <div>Latencia: <strong class="text-slate-800 font-mono" id="metric-latency">0 ms</strong></div>
+            <button onclick="toggleTelemetryPanel()" class="text-brand-600 hover:text-brand-700 font-semibold flex items-center space-x-1">
+                <i class="fa-solid fa-chart-line"></i><span>Telemetría</span>
+            </button>
+        </div>
+    </footer>
+
+    <div id="telemetry-modal" class="hidden absolute bottom-12 right-4 w-96 bg-white border border-slate-200 rounded-2xl shadow-2xl p-4 z-40">
+        <div class="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
+            <h3 class="font-bold text-xs text-slate-800 uppercase tracking-wider"><i class="fa-solid fa-chart-area text-brand-600 mr-1.5"></i>Telemetría en Tiempo Real</h3>
+            <button onclick="toggleTelemetryPanel()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="chart-container">
+            <canvas id="telemetryChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        let state = {
+            nodes: [
+                { id: 'node-1', type: 'router', label: 'Router Central', x: 280, y: 160, ip: '192.168.1.1', mac: '00:11:22:33:44:01', status: 'active', wifiRadius: 0, ssid: '' },
+                { id: 'node-2', type: 'switch', label: 'Switch Core', x: 280, y: 300, ip: '192.168.1.2', mac: '00:11:22:33:44:02', status: 'active', wifiRadius: 0, ssid: '' },
+                { id: 'node-3', type: 'ap', label: 'AP Wi-Fi Planta 1', x: 120, y: 300, ip: '192.168.1.3', mac: '00:11:22:33:44:03', status: 'active', wifiRadius: 130, ssid: 'Campus-WiFi' },
+                { id: 'node-4', type: 'pc', label: 'PC Operador', x: 280, y: 450, ip: '192.168.1.10', mac: '00:11:22:33:44:10', status: 'active', wifiRadius: 0, ssid: '' },
+                { id: 'node-5', type: 'server', label: 'Servidor Web', x: 480, y: 300, ip: '192.168.1.100', mac: '00:11:22:33:44:FE', status: 'active', wifiRadius: 0, ssid: '' },
+                { id: 'node-6', type: 'laptop', label: 'Laptop Wi-Fi', x: 80, y: 440, ip: '192.168.1.25', mac: '00:11:22:33:44:25', status: 'active', wifiRadius: 0, ssid: 'Campus-WiFi' }
+            ],
+            links: [
+                { id: 'link-1', source: 'node-1', target: 'node-2', type: 'fiber', bandwidth: '1 Gbps', latency: 2, packetLoss: 0 },
+                { id: 'link-2', source: 'node-2', target: 'node-3', type: 'copper', bandwidth: '100 Mbps', latency: 4, packetLoss: 0 },
+                { id: 'link-3', source: 'node-2', target: 'node-4', type: 'copper', bandwidth: '100 Mbps', latency: 5, packetLoss: 0 },
+                { id: 'link-4', source: 'node-2', target: 'node-5', type: 'copper', bandwidth: '1 Gbps', latency: 1, packetLoss: 0 },
+                { id: 'link-5', source: 'node-3', target: 'node-6', type: 'wireless', bandwidth: '54 Mbps', latency: 12, packetLoss: 1 }
+            ],
+            packets: [],
+            currentTool: 'select',
+            selectedId: null,
+            connectingSource: null,
+            isSimulating: false,
+            simSpeed: 1.0,
+            simTimer: null,
+            showGrid: true,
+            showWifi: true,
+            activeTab: 'props',
+            history: [],
+            historyIdx: -1,
+            measureStart: null,
+            measureEnd: null
+        };
+
+        const iconUnicodeMap = {
+            router: '\uf233',
+            switch: '\uf6ff',
+            firewall: '\uf3ed',
+            ap: '\uf1eb',
+            pc: '\uf108',
+            laptop: '\uf109',
+            server: '\uf1c0',
+            phone: '\uf3cd',
+            printer: '\uf02f'
+        };
+
+        let canvas, ctx;
+        let telemetryChart = null;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            canvas = document.getElementById('topologyCanvas');
+            ctx = canvas.getContext('2d');
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            setupCanvasEvents();
+            setupKeyboardShortcuts();
+            initChart();
+            saveHistory();
+            requestAnimationFrame(renderLoop);
+            updateStats();
+        });
+
+        function resizeCanvas() {
+            const container = document.getElementById('canvas-container');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+
+        function saveHistory() {
+            if (state.historyIdx < state.history.length - 1) {
+                state.history = state.history.slice(0, state.historyIdx + 1);
+            }
+            state.history.push(JSON.stringify({ nodes: state.nodes, links: state.links }));
+            state.historyIdx = state.history.length - 1;
+        }
+
+        function undo() {
+            if (state.historyIdx > 0) {
+                state.historyIdx--;
+                const snap = JSON.parse(state.history[state.historyIdx]);
+                state.nodes = snap.nodes;
+                state.links = snap.links;
+                state.selectedId = null;
+                updateInspector();
+                updateStats();
+            }
+        }
+
+        function redo() {
+            if (state.historyIdx < state.history.length - 1) {
+                state.historyIdx++;
+                const snap = JSON.parse(state.history[state.historyIdx]);
+                state.nodes = snap.nodes;
+                state.links = snap.links;
+                state.selectedId = null;
+                updateInspector();
+                updateStats();
+            }
+        }
+
+        function setTool(tool) {
+            state.currentTool = tool;
+            state.connectingSource = null;
+            state.measureStart = null;
+            state.measureEnd = null;
+
+            ['select', 'connect', 'measure', 'delete'].forEach(t => {
+                const btn = document.getElementById(`tool-${t}`);
+                if (btn) {
+                    btn.className = t === tool 
+                        ? 'px-3 py-1.5 rounded-lg bg-white shadow-xs text-brand-600 text-xs font-semibold transition flex items-center space-x-1.5'
+                        : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 text-xs font-semibold transition flex items-center space-x-1.5';
+                }
+            });
+
+            const toolNames = {
+                select: 'Seleccionar (V)',
+                connect: 'Conectar Dispositivos (C)',
+                measure: 'Medir Distancias (M)',
+                delete: 'Eliminar Elementos (Del)'
+            };
+            document.getElementById('active-tool-label').innerText = `Herramienta: ${toolNames[tool]}`;
+        }
+
+        function toggleGrid() {
+            state.showGrid = !state.showGrid;
+            document.getElementById('btn-grid').classList.toggle('bg-brand-100', state.showGrid);
+        }
+
+        function toggleWifiCoverage() {
+            state.showWifi = !state.showWifi;
+            document.getElementById('btn-wifi').classList.toggle('bg-brand-100', state.showWifi);
+        }
+
+        function clearCanvas() {
+            if (confirm('¿Deseas limpiar toda la topología actual?')) {
+                state.nodes = [];
+                state.links = [];
+                state.packets = [];
+                state.selectedId = null;
+                saveHistory();
+                updateInspector();
+                updateStats();
+            }
+        }
+
+        function onDragStart(e, type) {
+            e.dataTransfer.setData('text/plain', type);
+        }
+
+        function onCanvasDrop(e) {
+            e.preventDefault();
+            const type = e.dataTransfer.getData('text/plain');
+            if (!type) return;
+
+            const rect = canvas.getBoundingClientRect();
+            let x = e.clientX - rect.left;
+            let y = e.clientY - rect.top;
+
+            if (state.showGrid) {
+                x = Math.round(x / 20) * 20;
+                y = Math.round(y / 20) * 20;
+            }
+
+            const newNode = {
+                id: 'node-' + Date.now(),
+                type: type,
+                label: capitalize(type) + ' ' + (state.nodes.length + 1),
+                x: x,
+                y: y,
+                ip: `192.168.1.${10 + state.nodes.length}`,
+                mac: `00:11:22:33:${Math.floor(Math.random()*89+10)}:${Math.floor(Math.random()*89+10)}`,
+                status: 'active',
+                wifiRadius: type === 'ap' ? 140 : 0,
+                ssid: type === 'ap' ? 'Campus-WiFi' : ''
+            };
+
+            state.nodes.push(newNode);
+            state.selectedId = newNode.id;
+            saveHistory();
+            updateInspector();
+            updateStats();
+        }
+
+        function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+        function renderLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (state.showGrid) drawGrid();
+            if (state.showWifi) drawWifiCoverage();
+            drawLinks();
+            if (state.isSimulating) drawPackets();
+            drawNodes();
+            if (state.currentTool === 'measure') drawMeasureLine();
+
+            requestAnimationFrame(renderLoop);
+        }
+
+        function drawGrid() {
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            const gridSize = 20;
+            for (let x = 0; x < canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+        }
+
+        function drawWifiCoverage() {
+            state.nodes.forEach(node => {
+                if (node.wifiRadius > 0 && node.status === 'active') {
+                    const grad = ctx.createRadialGradient(node.x, node.y, 10, node.x, node.y, node.wifiRadius);
+                    grad.addColorStop(0, 'rgba(59, 130, 246, 0.25)');
+                    grad.addColorStop(0.7, 'rgba(59, 130, 246, 0.1)');
+                    grad.addColorStop(1, 'rgba(59, 130, 246, 0)');
+
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.arc(node.x, node.y, node.wifiRadius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(59, 130, 246, 0.4)';
+                    ctx.setLineDash([4, 4]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            });
+        }
+
+        function drawLinks() {
+            state.links.forEach(link => {
+                const s = state.nodes.find(n => n.id === link.source);
+                const t = state.nodes.find(n => n.id === link.target);
+                if (!s || !t) return;
+
+                ctx.beginPath();
+                ctx.moveTo(s.x, s.y);
+                ctx.lineTo(t.x, t.y);
+
+                if (state.selectedId === link.id) {
+                    ctx.strokeStyle = '#2563eb';
+                    ctx.lineWidth = 4;
+                } else if (link.type === 'fiber') {
+                    ctx.strokeStyle = '#3b82f6';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([6, 3]);
+                } else if (link.type === 'wireless') {
+                    ctx.strokeStyle = '#f59e0b';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([3, 3]);
+                } else {
+                    ctx.strokeStyle = '#94a3b8';
+                    ctx.lineWidth = 2.5;
+                    ctx.setLineDash([]);
+                }
+
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                const midX = (s.x + t.x) / 2;
+                const midY = (s.y + t.y) / 2;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(midX - 24, midY - 9, 48, 18);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(midX - 24, midY - 9, 48, 18);
+
+                ctx.fillStyle = '#475569';
+                ctx.font = '10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(link.bandwidth, midX, midY);
+            });
+        }
+
+        function drawNodes() {
+            state.nodes.forEach(node => {
+                const isSelected = state.selectedId === node.id;
+                const isConnecting = state.connectingSource === node.id;
+
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.08)';
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, 22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                ctx.strokeStyle = isSelected ? '#2563eb' : (isConnecting ? '#f59e0b' : '#cbd5e1');
+                ctx.lineWidth = isSelected || isConnecting ? 3 : 2;
+                ctx.stroke();
+
+                ctx.fillStyle = node.type === 'router' ? '#2563eb' : (node.type === 'switch' ? '#0284c7' : '#475569');
+                ctx.font = '900 18px "Font Awesome 6 Free"';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(iconUnicodeMap[node.type] || '\uf108', node.x, node.y);
+
+                ctx.fillStyle = node.status === 'active' ? '#10b981' : '#ef4444';
+                ctx.beginPath();
+                ctx.arc(node.x + 15, node.y - 15, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.fillText(node.label, node.x, node.y + 34);
+
+                ctx.fillStyle = '#64748b';
+                ctx.font = '10px monospace';
+                ctx.fillText(node.ip, node.x, node.y + 47);
+            });
+        }
+
+        function drawPackets() {
+            state.packets.forEach(p => {
+                const link = state.links.find(l => l.id === p.linkId);
+                if (!link) return;
+                const s = state.nodes.find(n => n.id === link.source);
+                const t = state.nodes.find(n => n.id === link.target);
+                if (!s || !t) return;
+
+                const curX = s.x + (t.x - s.x) * p.progress;
+                const curY = s.y + (t.y - s.y) * p.progress;
+
+                ctx.fillStyle = p.dropped ? '#ef4444' : '#10b981';
+                ctx.beginPath();
+                ctx.arc(curX, curY, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            });
+        }
+
+        function drawMeasureLine() {
+            if (state.measureStart && state.measureEnd) {
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(state.measureStart.x, state.measureStart.y);
+                ctx.lineTo(state.measureEnd.x, state.measureEnd.y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                const distPx = Math.hypot(state.measureEnd.x - state.measureStart.x, state.measureEnd.y - state.measureStart.y);
+                const distMeters = (distPx / 20).toFixed(1);
+
+                const midX = (state.measureStart.x + state.measureEnd.x) / 2;
+                const midY = (state.measureStart.y + state.measureEnd.y) / 2;
+
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(midX - 30, midY - 12, 60, 20);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(`${distMeters} m`, midX, midY);
+            }
+        }
+
+        let isDraggingNode = false;
+        let dragTargetNode = null;
+
+        function setupCanvasEvents() {
+            canvas.addEventListener('mousedown', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                const clickedNode = state.nodes.find(n => Math.hypot(n.x - mouseX, n.y - mouseY) <= 22);
+
+                if (state.currentTool === 'measure') {
+                    state.measureStart = { x: mouseX, y: mouseY };
+                    state.measureEnd = { x: mouseX, y: mouseY };
+                    return;
+                }
+
+                if (state.currentTool === 'delete') {
+                    if (clickedNode) {
+                        deleteNode(clickedNode.id);
+                    } else {
+                        const clickedLink = state.links.find(l => {
+                            const s = state.nodes.find(n => n.id === l.source);
+                            const t = state.nodes.find(n => n.id === l.target);
+                            return distToSegment({ x: mouseX, y: mouseY }, s, t) < 8;
+                        });
+                        if (clickedLink) deleteLink(clickedLink.id);
+                    }
+                    return;
+                }
+
+                if (state.currentTool === 'connect') {
+                    if (clickedNode) {
+                        if (!state.connectingSource) {
+                            state.connectingSource = clickedNode.id;
+                        } else if (state.connectingSource !== clickedNode.id) {
+                            state.links.push({
+                                id: 'link-' + Date.now(),
+                                source: state.connectingSource,
+                                target: clickedNode.id,
+                                type: 'copper',
+                                bandwidth: '100 Mbps',
+                                latency: 5,
+                                packetLoss: 0
+                            });
+                            state.connectingSource = null;
+                            saveHistory();
+                            updateStats();
+                        }
+                    }
+                    return;
+                }
+
+                if (clickedNode) {
+                    state.selectedId = clickedNode.id;
+                    isDraggingNode = true;
+                    dragTargetNode = clickedNode;
+                } else {
+                    const clickedLink = state.links.find(l => {
+                        const s = state.nodes.find(n => n.id === l.source);
+                        const t = state.nodes.find(n => n.id === l.target);
+                        return distToSegment({ x: mouseX, y: mouseY }, s, t) < 8;
+                    });
+                    state.selectedId = clickedLink ? clickedLink.id : null;
+                }
+                updateInspector();
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+
+                if (state.currentTool === 'measure' && state.measureStart) {
+                    state.measureEnd = { x: mouseX, y: mouseY };
+                    return;
+                }
+
+                if (isDraggingNode && dragTargetNode) {
+                    dragTargetNode.x = state.showGrid ? Math.round(mouseX / 20) * 20 : mouseX;
+                    dragTargetNode.y = state.showGrid ? Math.round(mouseY / 20) * 20 : mouseY;
+                }
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (isDraggingNode) {
+                    isDraggingNode = false;
+                    dragTargetNode = null;
+                    saveHistory();
+                }
+                if (state.currentTool === 'measure') {
+                    state.measureStart = null;
+                    state.measureEnd = null;
+                }
+            });
+        }
+
+        function distToSegment(p, v, w) {
+            if (!v || !w) return 999;
+            const l2 = Math.hypot(v.x - w.x, v.y - w.y) ** 2;
+            if (l2 === 0) return Math.hypot(p.x - v.x, p.y - v.y);
+            let t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(p.x - (v.x + t * (w.x - v.x)), p.y - (v.y + t * (w.y - v.y)));
+        }
+
+        function setupKeyboardShortcuts() {
+            window.addEventListener('keydown', (e) => {
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+                if (e.key === 'v' || e.key === 'V') setTool('select');
+                if (e.key === 'c' || e.key === 'C') setTool('connect');
+                if (e.key === 'm' || e.key === 'M') setTool('measure');
+                if (e.key === 'Delete' && state.selectedId) {
+                    if (state.selectedId.startsWith('node-')) deleteNode(state.selectedId);
+                    else deleteLink(state.selectedId);
+                }
+                if (e.ctrlKey && (e.key === 'z' || e.key === 'Z')) undo();
+                if (e.ctrlKey && (e.key === 'y' || e.key === 'Y')) redo();
+            });
+        }
+
+        function deleteNode(id) {
+            state.nodes = state.nodes.filter(n => n.id !== id);
+            state.links = state.links.filter(l => l.source !== id && l.target !== id);
+            state.selectedId = null;
+            saveHistory();
+            updateInspector();
+            updateStats();
+        }
+
+        function deleteLink(id) {
+            state.links = state.links.filter(l => l.id !== id);
+            state.selectedId = null;
+            saveHistory();
+            updateInspector();
+            updateStats();
+        }
+
+        function filterPalette(query) {
+            const q = query.toLowerCase();
+            const items = document.querySelectorAll('#palette-container .grid > div');
+            items.forEach(item => {
+                const text = item.innerText.toLowerCase();
+                item.style.display = text.includes(q) ? 'flex' : 'none';
+            });
+        }
+
+        function switchTab(tab) {
+            state.activeTab = tab;
+            document.getElementById('tab-props').className = tab === 'props' 
+                ? 'flex-1 py-2 text-center border-b-2 border-brand-600 text-brand-600 font-semibold'
+                : 'flex-1 py-2 text-center border-b-2 border-transparent hover:text-slate-700 font-semibold';
+            document.getElementById('tab-routes').className = tab === 'routes'
+                ? 'flex-1 py-2 text-center border-b-2 border-brand-600 text-brand-600 font-semibold'
+                : 'flex-1 py-2 text-center border-b-2 border-transparent hover:text-slate-700 font-semibold';
+            updateInspector();
+        }
+
+        function updateInspector() {
+            const content = document.getElementById('inspector-content');
+            const typeHeader = document.getElementById('inspector-type');
+
+            if (!state.selectedId) {
+                typeHeader.innerText = 'Ninguno';
+                content.innerHTML = `
+                    <div class="text-center py-16 text-slate-400 text-xs">
+                        <i class="fa-solid fa-mouse-pointer text-3xl mb-2 block text-slate-300"></i>
+                        Haz clic en un equipo o enlace para inspeccionar sus parámetros.
+                    </div>
+                `;
+                return;
+            }
+
+            const node = state.nodes.find(n => n.id === state.selectedId);
+            if (node) {
+                typeHeader.innerText = capitalize(node.type);
+
+                if (state.activeTab === 'props') {
+                    content.innerHTML = `
+                        <div class="space-y-3 text-xs">
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">Nombre</label>
+                                <input type="text" value="${node.label}" onchange="updateNodeProp('${node.id}', 'label', this.value)" class="w-full bg-slate-100 border-none rounded-lg px-2.5 py-1.5 focus:ring-2 focus:ring-brand-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">Dirección IP</label>
+                                <input type="text" value="${node.ip}" onchange="updateNodeProp('${node.id}', 'ip', this.value)" class="w-full bg-slate-100 border-none rounded-lg px-2.5 py-1.5 font-mono focus:ring-2 focus:ring-brand-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">Dirección MAC</label>
+                                <input type="text" value="${node.mac}" onchange="updateNodeProp('${node.id}', 'mac', this.value)" class="w-full bg-slate-100 border-none rounded-lg px-2.5 py-1.5 font-mono focus:ring-2 focus:ring-brand-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-slate-600 mb-1">Estado Operativo</label>
+                                <select onchange="updateNodeProp('${node.id}', 'status', this.value)" class="w-full bg-slate-100 border-none rounded-lg px-2.5 py-1.5 outline-none">
+                                    <option value="active" ${node.status === 'active' ? 'selected' : ''}>Activo (Online)</option>
+                                    <option value="inactive" ${node.status === 'inactive' ? 'selected' : ''}>Inactivo (Offline)</option>
+                                </select>
+                            </div>
+                            ${node.type === 'ap' ? `
+                                <div class="pt-2 border-t border-slate-100">
+                                    <label class="block font-semibold text-slate-600 mb-1">Radio Cobertura (m)</label>
+                                    <input type="number" value="${node.wifiRadius}" onchange="updateNodeProp('${node.id}', 'wifiRadius', parseFloat(this.value))" class="w-full bg-slate-100 border-none rounded-lg px-2.5 py-1.5 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-600 mb-1">SSID Wi-Fi</label>
+                                    <input type="text" value="${node.ssid}" onchange="updateNodeProp('${node.id}', 'ssid', this.value)" class="w-full bg-slate-100 border-none rounded-lg px-2.5 py-1.5 outline-none">
+                                </div>
+                            ` : ''}
+                            <div class="pt-3">
+                                <button onclick="deleteNode('${node.id}')" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold py-1.5 rounded-lg transition flex items-center justify-center space-x-1.5">
+                                    <i class="fa-solid fa-trash-can"></i><span>Eliminar Dispositivo</span>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    content.innerHTML = `
+                        <div class="space-y-3 text-xs">
+                            <h4 class="font-bold text-slate-700">Tabla de Rutas IP</h4>
+                            <table class="w-full text-left font-mono border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-100 text-[10px] text-slate-500">
+                                        <th class="p-1">Destino</th>
+                                        <th class="p-1">Gateway</th>
+                                        <th class="p-1">Interfaz</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="border-b border-slate-100">
+                                        <td class="p-1">0.0.0.0/0</td>
+                                        <td class="p-1">192.168.1.1</td>
+                                        <td class="p-1">eth0</td>
+                                    </tr>
+                                    <tr class="border-b border-slate-100">
+                                        <td class="p-1">192.168.1.0/24</td>
+                                        <td class="p-1">On-link</td>
+                                        <td class="p-1">eth0</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            const link = state.links.find(l => l.id === state.selectedId);
+            if (link) {
+                typeHeader.innerText = 'Enlace';
+                content.innerHTML = `
+                    <div class="space-y-3 text-xs">
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Medio Fisico</label>
+                            <select onchange="updateLinkProp('${link.id}', 'type', this.value)" class="w-full bg-slate-100 border-none rounded-lg px-2.5 py-1.5 outline-none">
+                                <option value="copper" ${link.type === 'copper' ? 'selected' : ''}>Cable Cobre (Ethernet)</option>
+                                <option value="fiber" ${link.type === 'fiber' ? 'selected' : ''}>Fibra Optica</option>
+                                <option value="wireless" ${link.type === 'wireless' ? 'selected' : ''}>Inalambrico (Wi-Fi)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Ancho de Banda</label>
+                            <select onchange="updateLinkProp('${link.id}', 'bandwidth', this.value)" class="w-full bg-slate-100 border-none rounded-lg px-2.5 py-1.5 outline-none">
+                                <option value="54 Mbps" ${link.bandwidth === '54 Mbps' ? 'selected' : ''}>54 Mbps</option>
+                                <option value="100 Mbps" ${link.bandwidth === '100 Mbps' ? 'selected' : ''}>100 Mbps</option>
+                                <option value="1 Gbps" ${link.bandwidth === '1 Gbps' ? 'selected' : ''}>1 Gbps</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Latencia (ms)</label>
+                            <input type="number" value="${link.latency}" onchange="updateLinkProp('${link.id}', 'latency', parseFloat(this.value))" class="w-full bg-slate-100 border-none rounded-lg px-2.5 py-1.5 outline-none">
+                        </div>
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Perdida Paquetes (%)</label>
+                            <input type="number" value="${link.packetLoss}" onchange="updateLinkProp('${link.id}', 'packetLoss', parseFloat(this.value))" class="w-full bg-slate-100 border-none rounded-lg px-2.5 py-1.5 outline-none">
+                        </div>
+                        <div class="pt-3">
+                            <button onclick="deleteLink('${link.id}')" class="w-full bg-rose-50 hover:bg-rose-100 text-rose-600 font-semibold py-1.5 rounded-lg transition flex items-center justify-center space-x-1.5">
+                                <i class="fa-solid fa-trash-can"></i><span>Eliminar Enlace</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function updateNodeProp(id, key, val) {
+            const n = state.nodes.find(node => node.id === id);
+            if (n) {
+                n[key] = val;
+                saveHistory();
+            }
+        }
+
+        function updateLinkProp(id, key, val) {
+            const l = state.links.find(link => link.id === id);
+            if (l) {
+                l[key] = val;
+                saveHistory();
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('stats-nodes').innerHTML = `<i class="fa-solid fa-server mr-1 text-slate-400"></i>Nodos: ${state.nodes.length}`;
+            document.getElementById('stats-links').innerHTML = `<i class="fa-solid fa-link mr-1 text-slate-400"></i>Enlaces: ${state.links.length}`;
+        }
+
+        function toggleSimulation() {
+            state.isSimulating = !state.isSimulating;
+            const btn = document.getElementById('sim-btn');
+            const icon = document.getElementById('sim-icon');
+            const text = document.getElementById('sim-text');
+            const indicator = document.getElementById('sim-status-indicator');
+
+            if (state.isSimulating) {
+                btn.className = 'bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs transition flex items-center space-x-2';
+                icon.className = 'fa-solid fa-pause';
+                text.innerText = 'Pausar Simulación';
+                indicator.className = 'text-amber-600 font-semibold animate-pulse';
+                indicator.innerHTML = '<i class="fa-solid fa-circle text-[8px] mr-1"></i>Simulando';
+
+                state.simTimer = setInterval(stepSimulation, 300 / state.simSpeed);
+            } else {
+                btn.className = 'bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-xs transition flex items-center space-x-2';
+                icon.className = 'fa-solid fa-play';
+                text.innerText = 'Simular Tráfico';
+                indicator.className = 'text-emerald-600 font-semibold';
+                indicator.innerHTML = '<i class="fa-solid fa-circle text-[8px] mr-1"></i>Reposo';
+
+                clearInterval(state.simTimer);
+                state.packets = [];
+                document.getElementById('metric-throughput').innerText = '0 Mbps';
+                document.getElementById('metric-latency').innerText = '0 ms';
+            }
+        }
+
+        function updateSimSpeed(val) {
+            state.simSpeed = parseFloat(val);
+            document.getElementById('sim-speed-val').innerText = `${state.simSpeed.toFixed(1)}x`;
+            if (state.isSimulating) {
+                clearInterval(state.simTimer);
+                state.simTimer = setInterval(stepSimulation, 300 / state.simSpeed);
+            }
+        }
+
+        function stepSimulation() {
+            if (state.links.length === 0) return;
+
+            if (Math.random() > 0.3) {
+                const randomLink = state.links[Math.floor(Math.random() * state.links.length)];
+                state.packets.push({
+                    id: 'p-' + Date.now() + Math.random(),
+                    linkId: randomLink.id,
+                    progress: 0,
+                    dropped: Math.random() * 100 < randomLink.packetLoss
+                });
+            }
+
+            state.packets.forEach(p => {
+                p.progress += 0.08;
+            });
+
+            state.packets = state.packets.filter(p => p.progress <= 1);
+
+            const activeTput = (Math.random() * 400 + 450).toFixed(1);
+            const activeLat = (Math.random() * 3 + 2.5).toFixed(1);
+
+            document.getElementById('metric-throughput').innerText = `${activeTput} Mbps`;
+            document.getElementById('metric-latency').innerText = `${activeLat} ms`;
+
+            if (telemetryChart) {
+                const nowLabel = new Date().toLocaleTimeString();
+                telemetryChart.data.labels.push(nowLabel);
+                telemetryChart.data.datasets[0].data.push(activeTput);
+                if (telemetryChart.data.labels.length > 10) {
+                    telemetryChart.data.labels.shift();
+                    telemetryChart.data.datasets[0].data.shift();
+                }
+                telemetryChart.update('none');
+            }
+        }
+
+        function toggleTelemetryPanel() {
+            document.getElementById('telemetry-modal').classList.toggle('hidden');
+        }
+
+        function initChart() {
+            const chartCtx = document.getElementById('telemetryChart').getContext('2d');
+            telemetryChart = new Chart(chartCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Throughput (Mbps)',
+                        data: [],
+                        borderColor: '#2563eb',
+                        backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                        fill: true,
+                        tension: 0.3,
+                        borderWidth: 2,
+                        pointRadius: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 1000 }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        function toggleExportMenu() {
+            document.getElementById('export-menu').classList.toggle('hidden');
+        }
+
+        function exportPNG() {
+            toggleExportMenu();
+            const link = document.createElement('a');
+            link.download = `${document.getElementById('project-title').value.toLowerCase().replace(/\s+/g, '-')}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        function exportPDF() {
+            toggleExportMenu();
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF('landscape', 'mm', 'a4');
+
+            pdf.setFont('Helvetica', 'bold');
+            pdf.setFontSize(16);
+            pdf.text(document.getElementById('project-title').value, 15, 15);
+
+            pdf.setFont('Helvetica', 'normal');
+            pdf.setFontSize(10);
+            pdf.text(`Fecha: ${new Date().toLocaleDateString()} | Nodos: ${state.nodes.length} | Enlaces: ${state.links.length}`, 15, 22);
+
+            const imgData = canvas.toDataURL('image/png');
+            pdf.addImage(imgData, 'PNG', 15, 28, 267, 160);
+
+            pdf.save(`${document.getElementById('project-title').value.toLowerCase().replace(/\s+/g, '-')}-informe.pdf`);
+        }
+
+        function exportJSON() {
+            toggleExportMenu();
+            const projectData = {
+                version: '1.0.0',
+                title: document.getElementById('project-title').value,
+                nodes: state.nodes,
+                links: state.links
+            };
+            const blob = new Blob([JSON.stringify(projectData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${projectData.title.toLowerCase().replace(/\s+/g, '-')}.json`;
+            a.click();
+        }
+
+        function importJSON(e) {
+            toggleExportMenu();
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const data = JSON.parse(evt.target.result);
+                    if (data.nodes && data.links) {
+                        state.nodes = data.nodes;
+                        state.links = data.links;
+                        if (data.title) document.getElementById('project-title').value = data.title;
+                        saveHistory();
+                        updateInspector();
+                        updateStats();
+                    }
+                } catch (err) {
+                    alert('Error al importar el archivo JSON.');
+                }
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>

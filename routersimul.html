@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="es" class="dark h-full bg-slate-950">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Router & LAN Simulator NOC Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        noc: {
+                            bg: '#090d16',
+                            panel: '#111827',
+                            border: '#1f293d',
+                            accent: '#06b6d4',
+                            success: '#10b981',
+                            warning: '#f59e0b',
+                            danger: '#ef4444',
+                            purple: '#a855f7'
+                        }
+                    },
+                    fontFamily: {
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        /* Custom scrollbars for NOC feel */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #090d16; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+        
+        /* Glowing effects */
+        .glow-cyan { filter: drop-shadow(0 0 6px rgba(6, 182, 212, 0.6)); }
+        .glow-green { filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.6)); }
+        .glow-red { filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.6)); }
+        
+        .pulse-subtle { animation: pulseSlow 3s infinite ease-in-out; }
+        @keyframes pulseSlow {
+            0%, 100% { opacity: 0.9; }
+            50% { opacity: 0.4; }
+        }
+    </style>
+</head>
+<body class="bg-noc-bg text-slate-200 h-full flex flex-col overflow-x-hidden select-none">
+
+    <!-- TOP HEADER / CONTROL BAR -->
+    <header class="bg-noc-panel border-b border-noc-border px-4 py-3 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-40 shadow-lg">
+        <div class="flex items-center space-x-3">
+            <div class="p-2 bg-cyan-950 border border-cyan-500/40 rounded-lg text-cyan-400">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-lg font-bold tracking-wide text-white">SIMULADOR DE ROUTER & NAT/FIREWALL NOC</h1>
+                    <span class="px-2 py-0.5 text-xs font-mono font-semibold bg-emerald-950 text-emerald-400 border border-emerald-700/50 rounded-full flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> ONLINE
+                    </span>
+                </div>
+                <p class="text-xs text-slate-400 font-mono">WAN IP: <span class="text-cyan-400 font-bold">203.0.113.45</span> | Subnet LAN: <span class="text-slate-300">192.168.1.0/24</span> | Subred Internet: <span class="text-slate-300">WAN Global</span></p>
+            </div>
+        </div>
+
+        <!-- Simulation Speed & Controls -->
+        <div class="flex items-center flex-wrap gap-2">
+            <!-- Speed Selector -->
+            <div class="bg-slate-900 border border-noc-border rounded-lg p-1 flex items-center text-xs font-mono">
+                <span class="text-slate-400 px-2">Velocidad:</span>
+                <button onclick="setSimSpeed(0.5)" id="speed-05" class="px-2 py-1 rounded text-slate-300 hover:bg-slate-800 transition">0.5x</button>
+                <button onclick="setSimSpeed(1)" id="speed-1" class="px-2 py-1 rounded bg-cyan-600 text-white font-bold transition">1.0x</button>
+                <button onclick="setSimSpeed(2)" id="speed-2" class="px-2 py-1 rounded text-slate-300 hover:bg-slate-800 transition">2.0x</button>
+            </div>
+
+            <!-- Background Traffic Toggle -->
+            <button id="bg-traffic-btn" onclick="toggleBackgroundTraffic()" class="px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-xs font-medium flex items-center gap-1.5 transition">
+                <span id="bg-traffic-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+                <span>Tráfico de Fondo Auto</span>
+            </button>
+
+            <!-- Reset Stats & Sessions -->
+            <button onclick="resetSimulationState()" class="px-3 py-1.5 rounded-lg border border-red-900/50 bg-red-950/40 hover:bg-red-900/60 text-red-300 text-xs font-medium flex items-center gap-1 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span>Reiniciar</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN NOC DASHBOARD CONTAINER -->
+    <main class="flex-1 p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 max-w-[1920px] mx-auto w-full">
+
+        <!-- TOP PANEL: INTERACTIVE SVGS TOPOLOGY & ROUTER ARCHITECTURE (LG: 8 COLS) -->
+        <section class="lg:col-span-8 flex flex-col gap-4">
+            
+            <!-- SVG DIAGRAM CARD -->
+            <div class="bg-noc-panel border border-noc-border rounded-xl p-4 shadow-xl flex flex-col relative overflow-hidden">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-cyan-400"></span>
+                        <h2 class="text-sm font-bold tracking-wider text-slate-100 uppercase">Topología de Red & Animación de Paquetes</h2>
+                    </div>
+                    <div class="flex items-center gap-4 text-xs font-mono">
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Seguro (Cifrado)</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Texto Plano (Inseguro)</span>
+                        <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Bloqueado (Firewall)</span>
+                    </div>
+                </div>
+
+                <!-- SVG TOPOLOGY CONTAINER -->
+                <div class="relative w-full h-[380px] bg-slate-950/80 rounded-lg border border-slate-800/80 overflow-hidden flex items-center justify-center">
+                    
+                    <!-- SVG Visual Canvas -->
+                    <svg id="network-svg" class="w-full h-full" viewBox="0 0 1000 380" preserveAspectRatio="xMidYMid meet">
+                        <defs>
+                            <!-- Line Gradients -->
+                            <linearGradient id="lanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.6"/>
+                                <stop offset="100%" stop-color="#06b6d4" stop-opacity="0.8"/>
+                            </linearGradient>
+                            <linearGradient id="wanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.8"/>
+                                <stop offset="100%" stop-color="#a855f7" stop-opacity="0.6"/>
+                            </linearGradient>
+
+                            <!-- Glow Filters -->
+                            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                                <feGaussianBlur stdDeviation="3" result="blur" />
+                                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                            </filter>
+                        </defs>
+
+                        <!-- CONNECTION LINES: LAN Devices to Router -->
+                        <path d="M 170 80 L 410 190" stroke="url(#lanGrad)" stroke-width="2.5" stroke-dasharray="4 4" class="pulse-subtle"/>
+                        <path d="M 170 190 L 410 190" stroke="url(#lanGrad)" stroke-width="2.5" stroke-dasharray="4 4" class="pulse-subtle"/>
+                        <path d="M 170 300 L 410 190" stroke="url(#lanGrad)" stroke-width="2.5" stroke-dasharray="4 4" class="pulse-subtle"/>
+
+                        <!-- CONNECTION LINES: Router WAN to Internet Hosts -->
+                        <path d="M 590 190 L 830 65" stroke="url(#wanGrad)" stroke-width="2.5" stroke-dasharray="4 4" class="pulse-subtle"/>
+                        <path d="M 590 190 L 830 145" stroke="url(#wanGrad)" stroke-width="2.5" stroke-dasharray="4 4" class="pulse-subtle"/>
+                        <path d="M 590 190 L 830 235" stroke="url(#wanGrad)" stroke-width="2.5" stroke-dasharray="4 4" class="pulse-subtle"/>
+                        <path d="M 590 190 L 830 315" stroke="url(#wanGrad)" stroke-width="2.5" stroke-dasharray="4 4" class="pulse-subtle"/>
+
+                        <!-- LAN ZONE CONTAINER RECT -->
+                        <rect x="20" y="20" width="220" height="340" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+                        <text x="35" y="45" fill="#94a3b8" font-size="11" font-weight="700" font-family="JetBrains Mono">ZONA LAN (192.168.1.0/24)</text>
+
+                        <!-- LAN DEVICES NODES -->
+                        <!-- Device 1: PC-01 -->
+                        <g id="node-PC-01" class="cursor-pointer transition-transform hover:scale-105" onclick="selectDevice('PC-01')">
+                            <rect x="35" y="55" width="180" height="55" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>
+                            <circle cx="55" cy="82.5" r="12" fill="#1e40af"/>
+                            <text x="55" y="86.5" fill="#ffffff" font-size="10" text-anchor="middle" font-weight="bold">PC</text>
+                            <text x="76" y="75" fill="#f8fafc" font-size="12" font-weight="bold">PC-01 (Dev / Workstation)</text>
+                            <text x="76" y="91" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">192.168.1.10</text>
+                        </g>
+
+                        <!-- Device 2: Laptop-02 -->
+                        <g id="node-Laptop-02" class="cursor-pointer transition-transform hover:scale-105" onclick="selectDevice('Laptop-02')">
+                            <rect x="35" y="162.5" width="180" height="55" rx="8" fill="#1e293b" stroke="#06b6d4" stroke-width="1.5"/>
+                            <circle cx="55" cy="190" r="12" fill="#0891b2"/>
+                            <text x="55" y="194" fill="#ffffff" font-size="10" text-anchor="middle" font-weight="bold">LAP</text>
+                            <text x="76" y="182.5" fill="#f8fafc" font-size="12" font-weight="bold">Laptop-02 (Oficina)</text>
+                            <text x="76" y="198.5" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">192.168.1.11</text>
+                        </g>
+
+                        <!-- Device 3: Server-03 -->
+                        <g id="node-Server-03" class="cursor-pointer transition-transform hover:scale-105" onclick="selectDevice('Server-03')">
+                            <rect x="35" y="270" width="180" height="55" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+                            <circle cx="55" cy="297.5" r="12" fill="#047857"/>
+                            <text x="55" y="301.5" fill="#ffffff" font-size="10" text-anchor="middle" font-weight="bold">SRV</text>
+                            <text x="76" y="290" fill="#f8fafc" font-size="12" font-weight="bold">Server-03 (Servicio/IoT)</text>
+                            <text x="76" y="306" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">192.168.1.12</text>
+                        </g>
+
+                        <!-- ROUTER CENTRAL NODE -->
+                        <g id="node-router">
+                            <rect x="390" y="110" width="220" height="160" rx="14" fill="#0f172a" stroke="#06b6d4" stroke-width="2.5" filter="url(#glow)"/>
+                            <!-- Router Header Bar -->
+                            <path d="M 390 124 A 14 14 0 0 1 404 110 L 596 110 A 14 14 0 0 1 610 124 L 610 140 L 390 140 Z" fill="#1e293b"/>
+                            <text x="500" y="128" fill="#38bdf8" font-size="12" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">ROUTER CENTRAL (NAT/FW)</text>
+                            
+                            <!-- Subcomponents inside router -->
+                            <!-- LAN Interface Box -->
+                            <rect x="402" y="148" width="90" height="34" rx="5" fill="#1e293b" stroke="#334155"/>
+                            <text x="447" y="162" fill="#cbd5e1" font-size="9" text-anchor="middle" font-weight="bold">IF LAN eth0</text>
+                            <text x="447" y="174" fill="#38bdf8" font-size="9" text-anchor="middle" font-family="JetBrains Mono">192.168.1.1</text>
+
+                            <!-- WAN Interface Box -->
+                            <rect x="508" y="148" width="90" height="34" rx="5" fill="#1e293b" stroke="#334155"/>
+                            <text x="553" y="162" fill="#cbd5e1" font-size="9" text-anchor="middle" font-weight="bold">IF WAN wan0</text>
+                            <text x="553" y="174" fill="#a855f7" font-size="9" text-anchor="middle" font-family="JetBrains Mono">203.0.113.45</text>
+
+                            <!-- NAT Engine Indicator -->
+                            <rect x="402" y="190" width="196" height="32" rx="5" fill="#0284c7" fill-opacity="0.15" stroke="#0284c7" stroke-width="1"/>
+                            <text x="500" y="204" fill="#38bdf8" font-size="10" text-anchor="middle" font-weight="bold">Módulo NAT / PAT Engine</text>
+                            <text x="500" y="216" fill="#94a3b8" font-size="8" text-anchor="middle" font-family="JetBrains Mono">Traduce Sockets Privat/Public</text>
+
+                            <!-- Firewall ACL Module -->
+                            <rect x="402" y="228" width="196" height="32" rx="5" fill="#dc2626" fill-opacity="0.15" stroke="#ef4444" stroke-width="1"/>
+                            <text x="500" y="242" fill="#f87171" font-size="10" text-anchor="middle" font-weight="bold">Firewall SPI / ACL Filter</text>
+                            <text x="500" y="254" fill="#94a3b8" font-size="8" text-anchor="middle" font-family="JetBrains Mono" id="router-fw-status">Inspección de Estado Activa</text>
+                        </g>
+
+                        <!-- INTERNET ZONE CONTAINER RECT -->
+                        <rect x="760" y="20" width="220" height="340" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+                        <text x="775" y="45" fill="#a855f7" font-size="11" font-weight="700" font-family="JetBrains Mono">ZONA INTERNET (WAN)</text>
+
+                        <!-- INTERNET HOSTS NODES -->
+                        <!-- Host 1: Web Server -->
+                        <g id="node-srv-web">
+                            <rect x="775" y="55" width="190" height="50" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+                            <text x="787" y="73" fill="#f8fafc" font-size="11" font-weight="bold">Servidor Web HTTP/HTTPS</text>
+                            <text x="787" y="90" fill="#a855f7" font-size="9" font-family="JetBrains Mono">93.184.216.34 (TCP 80, 443)</text>
+                        </g>
+
+                        <!-- Host 2: Mail Server -->
+                        <g id="node-srv-mail">
+                            <rect x="775" y="120" width="190" height="50" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+                            <text x="787" y="138" fill="#f8fafc" font-size="11" font-weight="bold">Servidor de Correo</text>
+                            <text x="787" y="155" fill="#a855f7" font-size="9" font-family="JetBrains Mono">198.51.100.25 (25, 143, 110)</text>
+                        </g>
+
+                        <!-- Host 3: Remote SSH/Telnet -->
+                        <g id="node-srv-shell">
+                            <rect x="775" y="185" width="190" height="50" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+                            <text x="787" y="203" fill="#f8fafc" font-size="11" font-weight="bold">Host Remoto SSH / Telnet</text>
+                            <text x="787" y="220" fill="#a855f7" font-size="9" font-family="JetBrains Mono">198.51.100.77 (TCP 22, 23)</text>
+                        </g>
+
+                        <!-- Host 4: DNS Server -->
+                        <g id="node-srv-dns">
+                            <rect x="775" y="270" width="190" height="50" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+                            <text x="787" y="288" fill="#f8fafc" font-size="11" font-weight="bold">DNS Server Cloud</text>
+                            <text x="787" y="305" fill="#a855f7" font-size="9" font-family="JetBrains Mono">8.8.8.8 (UDP 53)</text>
+                        </g>
+
+                        <!-- DYNAMIC ANIMATED PACKET CONTAINER -->
+                        <g id="animated-packets-layer"></g>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- SIMULATION LAUNCHER & FIREWALL CONTROLS PANEL -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                
+                <!-- TRAFFIC SIMULATOR FORM (8 COLS) -->
+                <div class="md:col-span-8 bg-noc-panel border border-noc-border rounded-xl p-4 shadow-xl flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
+                        <h3 class="text-xs font-bold text-slate-200 tracking-wider uppercase flex items-center gap-2">
+                            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                            Generador Manual de Tráfico & Protocolos
+                        </h3>
+                        <span class="text-xs text-slate-400 font-mono">Seleccione origen y protocolo</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                        <!-- Source Device Select -->
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Equipo Origen (LAN)</label>
+                            <select id="sim-source" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 font-mono focus:border-cyan-500 focus:outline-none">
+                                <option value="PC-01">PC-01 (192.168.1.10)</option>
+                                <option value="Laptop-02">Laptop-02 (192.168.1.11)</option>
+                                <option value="Server-03">Server-03 (192.168.1.12)</option>
+                            </select>
+                        </div>
+
+                        <!-- Protocol Select -->
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Protocolo & Puerto</label>
+                            <select id="sim-protocol" onchange="updateProtocolDetails()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 font-mono focus:border-cyan-500 focus:outline-none">
+                                <option value="HTTP">HTTP (TCP 80 - Texto Plano)</option>
+                                <option value="HTTPS" selected>HTTPS (TCP 443 - TLS 1.3)</option>
+                                <option value="SSH">SSH (TCP 22 - Cifrado)</option>
+                                <option value="Telnet">Telnet (TCP 23 - Texto Plano!)</option>
+                                <option value="SMTP">SMTP (TCP 25 - Enviar Email)</option>
+                                <option value="IMAP">IMAP (TCP 143 - Sincronizar Mail)</option>
+                                <option value="POP3">POP3 (TCP 110 - Descargar Mail)</option>
+                                <option value="DNS">DNS (UDP 53 - Resolver Host)</option>
+                                <option value="ICMP">ICMP (Ping Echo Request)</option>
+                            </select>
+                        </div>
+
+                        <!-- Action / Option Details -->
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1">Comando / Carga Util</label>
+                            <input type="text" id="sim-payload" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 font-mono focus:border-cyan-500 focus:outline-none" value="GET /index.html HTTP/1.1">
+                        </div>
+                    </div>
+
+                    <!-- Send Button -->
+                    <button onclick="sendManualPacket()" class="w-full py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs rounded-lg transition flex items-center justify-center gap-2 shadow-lg shadow-cyan-950">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
+                        <span>ENVIAR PAQUETE & SIMULAR TRADUCCIÓN NAT</span>
+                    </button>
+                </div>
+
+                <!-- QUICK FIREWALL REGULES (4 COLS) -->
+                <div class="md:col-span-4 bg-noc-panel border border-noc-border rounded-xl p-4 shadow-xl flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-2 border-b border-slate-800 pb-2">
+                        <h3 class="text-xs font-bold text-slate-200 tracking-wider uppercase flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                            Reglas de Firewall (ACL)
+                        </h3>
+                    </div>
+
+                    <div class="space-y-2 my-1 text-xs">
+                        <!-- Rule 1: Telnet -->
+                        <div class="flex items-center justify-between bg-slate-900/80 p-2 rounded border border-slate-800">
+                            <span class="font-mono text-slate-300">TCP 23 (Telnet)</span>
+                            <button id="fw-btn-Telnet" onclick="toggleFirewallRule('Telnet')" class="px-2.5 py-1 rounded font-mono font-bold text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-700">PERMITIR</button>
+                        </div>
+                        <!-- Rule 2: HTTP -->
+                        <div class="flex items-center justify-between bg-slate-900/80 p-2 rounded border border-slate-800">
+                            <span class="font-mono text-slate-300">TCP 80 (HTTP Inseguro)</span>
+                            <button id="fw-btn-HTTP" onclick="toggleFirewallRule('HTTP')" class="px-2.5 py-1 rounded font-mono font-bold text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-700">PERMITIR</button>
+                        </div>
+                        <!-- Rule 3: SMTP -->
+                        <div class="flex items-center justify-between bg-slate-900/80 p-2 rounded border border-slate-800">
+                            <span class="font-mono text-slate-300">TCP 25 (SMTP Email)</span>
+                            <button id="fw-btn-SMTP" onclick="toggleFirewallRule('SMTP')" class="px-2.5 py-1 rounded font-mono font-bold text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-700">PERMITIR</button>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-mono mt-1">*Los paquetes bloqueados serán descartados por el Router.</p>
+                </div>
+            </div>
+
+            <!-- PREDEFINED SCENARIOS BUTTONS -->
+            <div class="bg-noc-panel border border-noc-border rounded-xl p-3 shadow-xl flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-400 uppercase font-mono tracking-wider">Escenarios Guiados:</span>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="runScenario('http_vs_https')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs text-cyan-300 transition font-medium">
+                        1. Web HTTP vs HTTPS
+                    </button>
+                    <button onclick="runScenario('mail_workflow')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs text-purple-300 transition font-medium">
+                        2. SMTP (Envío) + IMAP (Sync)
+                    </button>
+                    <button onclick="runScenario('ssh_vs_telnet')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs text-amber-300 transition font-medium">
+                        3. SSH Seguro vs Telnet Inseguro
+                    </button>
+                    <button onclick="runScenario('firewall_test')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-xs text-red-300 transition font-medium">
+                        4. Prueba Bloqueo Firewall
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- RIGHT PANEL: NAT TABLE & INSPECTOR & CHARTS (LG: 4 COLS) -->
+        <section class="lg:col-span-4 flex flex-col gap-4">
+            
+            <!-- ACTIVE NAT / PAT TRANSLATION TABLE -->
+            <div class="bg-noc-panel border border-noc-border rounded-xl p-4 shadow-xl flex flex-col h-[280px]">
+                <div class="flex items-center justify-between mb-2 border-b border-slate-800 pb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                        <h2 class="text-xs font-bold text-slate-100 uppercase tracking-wider">Tabla de Traducción NAT / PAT</h2>
+                    </div>
+                    <button onclick="clearNatTable()" class="text-[10px] text-slate-400 hover:text-red-400 font-mono underline">Limpiar Tabla</button>
+                </div>
+                
+                <div class="flex-1 overflow-y-auto pr-1">
+                    <table class="w-full text-left font-mono text-[11px]">
+                        <thead class="bg-slate-900 text-slate-400 sticky top-0">
+                            <tr>
+                                <th class="p-1.5">Socket Interno (LAN)</th>
+                                <th class="p-1.5">Socket Público (WAN)</th>
+                                <th class="p-1.5">Prot.</th>
+                                <th class="p-1.5">Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="nat-table-body" class="divide-y divide-slate-800/60">
+                            <!-- Populated dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PACKET INSPECTOR CARD -->
+            <div class="bg-noc-panel border border-noc-border rounded-xl p-4 shadow-xl flex flex-col flex-1 min-h-[280px]">
+                <div class="flex items-center justify-between mb-2 border-b border-slate-800 pb-2">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                        <h2 class="text-xs font-bold text-slate-100 uppercase tracking-wider">Inspector de Paquetes en Vivo</h2>
+                    </div>
+                    <span id="inspector-badge" class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-400">Esperando...</span>
+                </div>
+
+                <div id="inspector-content" class="flex-1 font-mono text-[11px] space-y-2 overflow-y-auto text-slate-300 pr-1">
+                    <p class="text-slate-500 italic text-center py-8">Haga clic en un paquete en vuelo o entrada del log para inspeccionar sus capas Ethernet, IP, TCP/UDP y Payload.</p>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- BOTTOM SECTION: TELEMETRY CHARTS & LOG CONSOLE (LG: 12 COLS GRID) -->
+        <section class="lg:col-span-12 grid grid-cols-1 lg:grid-cols-12 gap-4">
+            
+            <!-- CHARTS (6 COLS) -->
+            <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                
+                <!-- Chart 1: Throughput Line -->
+                <div class="bg-noc-panel border border-noc-border rounded-xl p-3 shadow-xl flex flex-col h-[230px]">
+                    <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2 flex items-center justify-between">
+                        <span>Ancho de Banda (Kbps)</span>
+                        <span class="text-[10px] font-mono text-cyan-400">WAN vs LAN</span>
+                    </h3>
+                    <div class="flex-1 relative">
+                        <canvas id="chart-throughput"></canvas>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Protocol Donut & Device Bar combined or side -->
+                <div class="bg-noc-panel border border-noc-border rounded-xl p-3 shadow-xl flex flex-col h-[230px]">
+                    <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wider mb-2 flex items-center justify-between">
+                        <span>Distribución de Protocolos</span>
+                        <span class="text-[10px] font-mono text-purple-400">Paquetes Totales</span>
+                    </h3>
+                    <div class="flex-1 relative flex items-center justify-center">
+                        <canvas id="chart-protocols"></canvas>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- LOG CONSOLE (6 COLS) -->
+            <div class="lg:col-span-6 bg-noc-panel border border-noc-border rounded-xl p-4 shadow-xl flex flex-col h-[230px]">
+                <div class="flex items-center justify-between mb-2 border-b border-slate-800 pb-2">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        <h2 class="text-xs font-bold text-slate-100 uppercase tracking-wider">Consola de Eventos del Router & NAT</h2>
+                    </div>
+                    
+                    <div class="flex items-center gap-2">
+                        <!-- Log Level Filter -->
+                        <select id="log-filter" onchange="renderLogs()" class="bg-slate-900 border border-slate-700 text-[10px] font-mono rounded px-2 py-0.5 text-slate-300 focus:outline-none">
+                            <option value="ALL">Todos los Niveles</option>
+                            <option value="INFO">Sólo INFO</option>
+                            <option value="WARN">Sólo WARN (Texto Plano)</option>
+                            <option value="BLOCK">Sólo BLOCK (Firewall)</option>
+                        </select>
+                        <button onclick="clearConsole()" class="text-[10px] text-slate-400 hover:text-red-400 font-mono">Limpiar</button>
+                    </div>
+                </div>
+
+                <div id="log-console" class="flex-1 font-mono text-[11px] overflow-y-auto space-y-1 pr-1 bg-slate-950/60 p-2 rounded border border-slate-900">
+                    <!-- Log lines populated dynamically -->
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- JAVASCRIPT LOGIC ENGINE -->
+    <script>
+        /* ==========================================================================
+           STATE & CONFIGURATION
+           ========================================================================== */
+        const DEVICES = {
+            'PC-01': { ip: '192.168.1.10', mac: 'AA:BB:CC:11:22:01', name: 'PC-01 (Dev)', nodeY: 82.5 },
+            'Laptop-02': { ip: '192.168.1.11', mac: 'AA:BB:CC:11:22:02', name: 'Laptop-02 (Oficina)', nodeY: 190 },
+            'Server-03': { ip: '192.168.1.12', mac: 'AA:BB:CC:11:22:03', name: 'Server-03 (IoT)', nodeY: 297.5 }
+        };
+
+        const INTERNET_SERVERS = {
+            'HTTP': { ip: '93.184.216.34', port: 80, nodeY: 80, secure: false, name: 'Web HTTP' },
+            'HTTPS': { ip: '93.184.216.34', port: 443, nodeY: 80, secure: true, name: 'Web HTTPS' },
+            'SSH': { ip: '198.51.100.77', port: 22, nodeY: 210, secure: true, name: 'Host SSH' },
+            'Telnet': { ip: '198.51.100.77', port: 23, nodeY: 210, secure: false, name: 'Host Telnet' },
+            'SMTP': { ip: '198.51.100.25', port: 25, nodeY: 145, secure: false, name: 'Mail SMTP' },
+            'IMAP': { ip: '198.51.100.25', port: 143, nodeY: 145, secure: false, name: 'Mail IMAP' },
+            'POP3': { ip: '198.51.100.25', port: 110, nodeY: 145, secure: false, name: 'Mail POP3' },
+            'DNS': { ip: '8.8.8.8', port: 53, nodeY: 295, secure: true, name: 'DNS Cloud' },
+            'ICMP': { ip: '8.8.8.8', port: 0, nodeY: 295, secure: true, name: 'Host Ping' }
+        };
+
+        const ROUTER = {
+            lanIp: '192.168.1.1',
+            wanIp: '203.0.113.45',
+            mac: '70:8BCD:99:AA:01'
+        };
+
+        // Firewall Rules state (true = PERMIT, false = BLOCK)
+        let firewallRules = {
+            'Telnet': true,
+            'HTTP': true,
+            'SMTP': true
+        };
+
+        // Simulation parameters
+        let simSpeed = 1.0;
+        let isBackgroundTrafficActive = false;
+        let bgTrafficInterval = null;
+        let nextEphemeralPort = 49152;
+        
+        // Data Structures
+        let natTable = [];
+        let packetLogs = [];
+        let activePackets = [];
+        let packetIdCounter = 1;
+
+        // Telemetry stats
+        let stats = {
+            lanBytesTx: 0,
+            wanBytesTx: 0,
+            protocolCounts: { HTTP: 0, HTTPS: 0, SSH: 0, Telnet: 0, SMTP: 0, IMAP: 0, POP3: 0, DNS: 0, ICMP: 0 },
+            deviceCounts: { 'PC-01': 0, 'Laptop-02': 0, 'Server-03': 0 }
+        };
+
+        // Charts handles
+        let throughputChart, protocolChart;
+
+        /* ==========================================================================
+           INITIALIZATION & WINDOW LOAD
+           ========================================================================== */
+        window.onload = function() {
+            initCharts();
+            updateProtocolDetails();
+            renderNatTable();
+            addLog('INFO', 'Sistema de Router & NAT iniciado. Esperando paquetes de red...');
+            
+            // Animation loop for SVG packets
+            requestAnimationFrame(animLoop);
+        };
+
+        function setSimSpeed(speed) {
+            simSpeed = speed;
+            document.querySelectorAll('[id^="speed-"]').forEach(btn => {
+                btn.classList.remove('bg-cyan-600', 'text-white', 'font-bold');
+                btn.classList.add('text-slate-300');
+            });
+            const activeBtn = document.getElementById(`speed-${speed.toString().replace('.', '')}`);
+            if (activeBtn) {
+                activeBtn.classList.add('bg-cyan-600', 'text-white', 'font-bold');
+                activeBtn.classList.remove('text-slate-300');
+            }
+            addLog('INFO', `Velocidad de simulación ajustada a ${speed}x`);
+        }
+
+        /* ==========================================================================
+           FIREWALL & RULE CONTROL
+           ========================================================================== */
+        function toggleFirewallRule(proto) {
+            firewallRules[proto] = !firewallRules[proto];
+            const btn = document.getElementById(`fw-btn-${proto}`);
+            if (firewallRules[proto]) {
+                btn.innerText = 'PERMITIR';
+                btn.className = 'px-2.5 py-1 rounded font-mono font-bold text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-700';
+                addLog('INFO', `Regla Firewall: Protocolo ${proto} PERMITIDO en ACL`);
+            } else {
+                btn.innerText = 'BLOQUEAR';
+                btn.className = 'px-2.5 py-1 rounded font-mono font-bold text-[10px] bg-red-950 text-red-400 border border-red-700';
+                addLog('BLOCK', `Regla Firewall: Protocolo ${proto} BLOQUEADO en ACL`);
+            }
+        }
+
+        /* ==========================================================================
+           PACKET CREATION & SIMULATION ENGINE
+           ========================================================================== */
+        function updateProtocolDetails() {
+            const proto = document.getElementById('sim-protocol').value;
+            const payloadInput = document.getElementById('sim-payload');
+            
+            const defaultPayloads = {
+                'HTTP': 'GET /index.html HTTP/1.1\\r\\nHost: example.com',
+                'HTTPS': 'ClientHello (TLS 1.3 CipherSuite: ECDHE-RSA-AES128-GCM-SHA256)',
+                'SSH': 'SSH-2.0-OpenSSH_8.9 | auth user:admin pass:*****',
+                'Telnet': 'USER: admin | PASS: Secret123! | CMD: cat /etc/passwd',
+                'SMTP': 'EHLO lan.local\\r\\nMAIL FROM:<user@lan.local>\\r\\nDATA: Hello World',
+                'IMAP': 'A1 LOGIN user@domain.com secret\\r\\nA2 SELECT INBOX',
+                'POP3': 'USER alice\\r\\nPASS mypass123\\r\\nRETR 1',
+                'DNS': 'QUERY A example.com (Type A, Class IN)',
+                'ICMP': 'ECHO REQUEST (Ping payload bytes=32 ttl=64)'
+            };
+            payloadInput.value = defaultPayloads[proto] || 'DATA_PAYLOAD';
+        }
+
+        function sendManualPacket() {
+            const srcDev = document.getElementById('sim-source').value;
+            const proto = document.getElementById('sim-protocol').value;
+            const payload = document.getElementById('sim-payload').value;
+            
+            createAndDispatchPacket(srcDev, proto, payload);
+        }
+
+        function createAndDispatchPacket(srcDevKey, proto, payload) {
+            const dev = DEVICES[srcDevKey];
+            const destInfo = INTERNET_SERVERS[proto];
+            const srcPort = Math.floor(Math.random() * (65535 - 1024)) + 1024;
+            
+            // Check Firewall
+            const isBlocked = (firewallRules[proto] === false);
+
+            const packet = {
+                id: packetIdCounter++,
+                srcDev: srcDevKey,
+                srcIp: dev.ip,
+                srcMac: dev.mac,
+                srcPort: srcPort,
+                dstIp: destInfo.ip,
+                dstPort: destInfo.port,
+                protocol: proto,
+                payload: payload,
+                secure: destInfo.secure,
+                wanPort: null,
+                stage: 'LAN_TO_ROUTER', // LAN_TO_ROUTER, IN_ROUTER, ROUTER_TO_WAN, WAN_TO_ROUTER, ROUTER_TO_LAN, DROPPED
+                progress: 0,
+                blocked: isBlocked,
+                startY: dev.nodeY,
+                endY: destInfo.nodeY,
+                timestamp: new Date().toLocaleTimeString()
+            };
+
+            activePackets.push(packet);
+
+            // Log launch
+            addLog('INFO', `[${srcDevKey}] Envió paquete ${proto} (${dev.ip}:${srcPort} -> ${destInfo.ip}:${destInfo.port})`);
+            
+            // Update stats
+            stats.protocolCounts[proto] = (stats.protocolCounts[proto] || 0) + 1;
+            stats.deviceCounts[srcDevKey] = (stats.deviceCounts[srcDevKey] || 0) + 1;
+            updateCharts();
+            
+            // Auto inspect new packet
+            inspectPacket(packet);
+        }
+
+        /* ==========================================================================
+           ANIMATION & NAT LOGIC LOOP
+           ========================================================================== */
+        let lastTime = performance.now();
+
+        function animLoop(now) {
+            const dt = (now - lastTime) / 1000;
+            lastTime = now;
+
+            const svgLayer = document.getElementById('animated-packets-layer');
+            svgLayer.innerHTML = ''; // Re-draw animated SVG elements
+
+            for (let i = activePackets.length - 1; i >= 0; i--) {
+                const p = activePackets[i];
+                p.progress += dt * 0.8 * simSpeed;
+
+                // Path coordinates calculation
+                let x = 0, y = 0;
+
+                if (p.stage === 'LAN_TO_ROUTER') {
+                    // From Device (x=170) to Router (x=410)
+                    const t = Math.min(p.progress, 1);
+                    x = 170 + (410 - 170) * t;
+                    y = p.startY + (190 - p.startY) * t;
+
+                    if (p.progress >= 1) {
+                        // Reached Router
+                        p.progress = 0;
+                        p.stage = 'IN_ROUTER';
+                        processRouterEntry(p);
+                    }
+                } 
+                else if (p.stage === 'IN_ROUTER') {
+                    // Brief pause inside router for NAT processing
+                    x = 500;
+                    y = 190;
+                    if (p.progress >= 0.3) {
+                        p.progress = 0;
+                        if (p.blocked) {
+                            p.stage = 'DROPPED';
+                            addLog('BLOCK', `FIREWALL DROP: Paquete ${p.protocol} desde ${p.srcIp}:${p.srcPort} descartado por ACL`);
+                        } else {
+                            p.stage = 'ROUTER_TO_WAN';
+                        }
+                    }
+                }
+                else if (p.stage === 'ROUTER_TO_WAN') {
+                    // From Router WAN (x=590) to Internet Server (x=830)
+                    const t = Math.min(p.progress, 1);
+                    x = 590 + (830 - 590) * t;
+                    y = 190 + (p.endY - 190) * t;
+
+                    if (p.progress >= 1) {
+                        // Reached Internet Host -> prepare Return journey
+                        p.progress = 0;
+                        p.stage = 'WAN_TO_ROUTER';
+                        addLog('INFO', `[${p.protocol}] Respuesta recibida en servidor WAN ${p.dstIp}`);
+                    }
+                }
+                else if (p.stage === 'WAN_TO_ROUTER') {
+                    // From Internet Server (x=830) back to Router WAN (x=590)
+                    const t = Math.min(p.progress, 1);
+                    x = 830 - (830 - 590) * t;
+                    y = p.endY - (p.endY - 190) * t;
+
+                    if (p.progress >= 1) {
+                        p.progress = 0;
+                        p.stage = 'ROUTER_TO_LAN';
+                        addLog('INFO', `[NAT] De-traducción en Router: ${ROUTER.wanIp}:${p.wanPort} -> ${p.srcIp}:${p.srcPort}`);
+                    }
+                }
+                else if (p.stage === 'ROUTER_TO_LAN') {
+                    // From Router LAN (x=410) back to Device (x=170)
+                    const t = Math.min(p.progress, 1);
+                    x = 410 - (410 - 170) * t;
+                    y = 190 - (190 - p.startY) * t;
+
+                    if (p.progress >= 1) {
+                        // Finished roundtrip
+                        activePackets.splice(i, 1);
+                        continue;
+                    }
+                }
+                else if (p.stage === 'DROPPED') {
+                    // Show fading red pulse then remove
+                    x = 500;
+                    y = 240;
+                    if (p.progress > 0.5) {
+                        activePackets.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                // Render Packet Dot on SVG
+                let color = '#06b6d4'; // Cyan default
+                if (p.blocked || p.stage === 'DROPPED') color = '#ef4444'; // Red
+                else if (!p.secure) color = '#f59e0b'; // Warning Amber for unencrypted
+                else color = '#10b981'; // Green encrypted
+
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('cx', x);
+                circle.setAttribute('cy', y);
+                circle.setAttribute('r', p.stage === 'DROPPED' ? 12 : 7);
+                circle.setAttribute('fill', color);
+                circle.setAttribute('stroke', '#ffffff');
+                circle.setAttribute('stroke-width', '1.5');
+                circle.setAttribute('class', 'cursor-pointer hover:scale-125 transition-transform');
+                circle.onclick = () => inspectPacket(p);
+                
+                // Label above packet
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', x);
+                text.setAttribute('y', y - 10);
+                text.setAttribute('fill', color);
+                text.setAttribute('font-size', '9');
+                text.setAttribute('font-weight', 'bold');
+                text.setAttribute('font-family', 'JetBrains Mono');
+                text.setAttribute('text-anchor', 'middle');
+                text.textContent = `${p.protocol} ${p.stage === 'DROPPED' ? '[BLOQUEADO]' : ''}`;
+
+                svgLayer.appendChild(circle);
+                svgLayer.appendChild(text);
+            }
+
+            // Update line graph data periodically
+            stats.lanBytesTx += Math.floor(Math.random() * 12) + 5;
+            stats.wanBytesTx += Math.floor(Math.random() * 10) + 2;
+
+            requestAnimationFrame(animLoop);
+        }
+
+        /* ==========================================================================
+           ROUTER NAT TRANSLATION LOGIC
+           ========================================================================== */
+        function processRouterEntry(packet) {
+            if (packet.blocked) {
+                return;
+            }
+
+            // Assign Ephemeral WAN PAT Port
+            const wanPort = nextEphemeralPort++;
+            if (nextEphemeralPort > 60000) nextEphemeralPort = 49152;
+            packet.wanPort = wanPort;
+
+            // Add NAT Table Record
+            const natEntry = {
+                id: packet.id,
+                lanSocket: `${packet.srcIp}:${packet.srcPort}`,
+                wanSocket: `${ROUTER.wanIp}:${wanPort}`,
+                dstSocket: `${packet.dstIp}:${packet.dstPort}`,
+                protocol: packet.protocol,
+                state: 'ESTABLISHED',
+                time: new Date().toLocaleTimeString()
+            };
+
+            natTable.unshift(natEntry);
+            if (natTable.length > 10) natTable.pop();
+            renderNatTable();
+
+            addLog('INFO', `[NAT PAT] Traducido SOURCENAT: ${packet.srcIp}:${packet.srcPort} ===> ${ROUTER.wanIp}:${wanPort}`);
+            if (!packet.secure) {
+                addLog('WARN', `ALERTA DE SEGURIDAD: Tráfico ${packet.protocol} viaja sin cifrar (Texto plano expuesto en WAN)`);
+            }
+        }
+
+        function renderNatTable() {
+            const tbody = document.getElementById('nat-table-body');
+            tbody.innerHTML = '';
+
+            if (natTable.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center py-4 text-slate-500 italic">No hay sesiones NAT activas</td></tr>`;
+                return;
+            }
+
+            natTable.forEach(entry => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-800/50 text-slate-300 transition";
+                tr.innerHTML = `
+                    <td class="p-1.5 text-cyan-400">${entry.lanSocket}</td>
+                    <td class="p-1.5 text-purple-400">${entry.wanSocket}</td>
+                    <td class="p-1.5"><span class="px-1 bg-slate-800 rounded font-bold">${entry.protocol}</span></td>
+                    <td class="p-1.5"><span class="text-emerald-400 text-[10px]">${entry.state}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function clearNatTable() {
+            natTable = [];
+            renderNatTable();
+            addLog('INFO', 'Tabla de traducción NAT purgada por el usuario.');
+        }
+
+        /* ==========================================================================
+           PACKET INSPECTOR & DETAILS
+           ========================================================================== */
+        function inspectPacket(p) {
+            const badge = document.getElementById('inspector-badge');
+            const content = document.getElementById('inspector-content');
+
+            if (!p.secure) {
+                badge.className = "px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-950 text-amber-400 border border-amber-700";
+                badge.innerText = "INSEGURO (TEXTO PLANO)";
+            } else {
+                badge.className = "px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950 text-emerald-400 border border-emerald-700";
+                badge.innerText = "CIFRADO SECURE";
+            }
+
+            content.innerHTML = `
+                <div class="bg-slate-900/90 p-2 rounded border border-slate-800">
+                    <span class="text-slate-400 text-[10px] uppercase block font-bold border-b border-slate-800 pb-1 mb-1">Capa 2 - Enlace (Ethernet II)</span>
+                    <p><span class="text-slate-500">MAC Origen:</span> <span class="text-slate-200">${p.srcMac}</span></p>
+                    <p><span class="text-slate-500">MAC Destino (GW):</span> <span class="text-slate-200">${ROUTER.mac}</span></p>
+                    <p><span class="text-slate-500">EthType:</span> <span class="text-cyan-400">0x0800 (IPv4)</span></p>
+                </div>
+
+                <div class="bg-slate-900/90 p-2 rounded border border-slate-800">
+                    <span class="text-slate-400 text-[10px] uppercase block font-bold border-b border-slate-800 pb-1 mb-1">Capa 3 - Red (IPv4 Header)</span>
+                    <p><span class="text-slate-500">IP Origen LAN:</span> <span class="text-cyan-400">${p.srcIp}</span></p>
+                    <p><span class="text-slate-500">IP Destino WAN:</span> <span class="text-purple-400">${p.dstIp}</span></p>
+                    <p><span class="text-slate-500">IP Pública NAT Router:</span> <span class="text-amber-400">${ROUTER.wanIp}</span></p>
+                    <p><span class="text-slate-500">TTL:</span> 64 | <span class="text-slate-500">Protocol ID:</span> ${p.protocol === 'ICMP' || p.protocol === 'DNS' ? '17 (UDP/ICMP)' : '6 (TCP)'}</p>
+                </div>
+
+                <div class="bg-slate-900/90 p-2 rounded border border-slate-800">
+                    <span class="text-slate-400 text-[10px] uppercase block font-bold border-b border-slate-800 pb-1 mb-1">Capa 4 - Transporte (${p.protocol === 'ICMP' ? 'ICMP' : 'TCP/UDP'})</span>
+                    <p><span class="text-slate-500">Puerto Origen Efímero:</span> ${p.srcPort}</p>
+                    <p><span class="text-slate-500">Puerto PAT WAN Traducido:</span> <span class="text-purple-400">${p.wanPort ? p.wanPort : 'Pendiente NAT'}</span></p>
+                    <p><span class="text-slate-500">Puerto Destino:</span> <span class="text-emerald-400">${p.dstPort} (${p.protocol})</span></p>
+                </div>
+
+                <div class="bg-slate-900/90 p-2 rounded border border-slate-800">
+                    <span class="text-slate-400 text-[10px] uppercase block font-bold border-b border-slate-800 pb-1 mb-1">Capa 7 - Aplicación & Payload</span>
+                    <div class="bg-slate-950 p-2 rounded border border-slate-900 font-mono text-[10px] text-slate-300 break-all">
+                        ${p.secure ? `<span class="text-emerald-400 font-bold">[DATOS ENCRIPTADOS TLS/SSH]:</span><br>0x8F3A9C11B02E99F4128A33C091` : `<span class="text-amber-400 font-bold">[TEXTO PLANO CLARO]:</span><br>${escapeHtml(p.payload)}`}
+                    </div>
+                </div>
+            `;
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        /* ==========================================================================
+           LOG CONSOLE ENGINE
+           ========================================================================== */
+        function addLog(level, msg) {
+            const entry = {
+                time: new Date().toLocaleTimeString(),
+                level: level,
+                msg: msg
+            };
+            packetLogs.unshift(entry);
+            if (packetLogs.length > 50) packetLogs.pop();
+            renderLogs();
+        }
+
+        function renderLogs() {
+            const filter = document.getElementById('log-filter').value;
+            const consoleEl = document.getElementById('log-console');
+            consoleEl.innerHTML = '';
+
+            const filtered = packetLogs.filter(l => filter === 'ALL' || l.level === filter);
+
+            filtered.forEach(l => {
+                let colorClass = 'text-slate-300';
+                let badgeClass = 'bg-slate-800 text-slate-400';
+
+                if (l.level === 'WARN') {
+                    colorClass = 'text-amber-300';
+                    badgeClass = 'bg-amber-950 text-amber-400 border border-amber-800';
+                } else if (l.level === 'BLOCK') {
+                    colorClass = 'text-red-400';
+                    badgeClass = 'bg-red-950 text-red-400 border border-red-800';
+                } else if (l.level === 'INFO') {
+                    colorClass = 'text-cyan-300';
+                    badgeClass = 'bg-cyan-950 text-cyan-400 border border-cyan-800';
+                }
+
+                const div = document.createElement('div');
+                div.className = "flex items-start gap-2 border-b border-slate-900/60 pb-1";
+                div.innerHTML = `
+                    <span class="text-slate-500 text-[10px] shrink-0">${l.time}</span>
+                    <span class="px-1 rounded text-[9px] font-bold shrink-0 ${badgeClass}">${l.level}</span>
+                    <span class="${colorClass} flex-1 break-words">${l.msg}</span>
+                `;
+                consoleEl.appendChild(div);
+            });
+        }
+
+        function clearConsole() {
+            packetLogs = [];
+            renderLogs();
+        }
+
+        /* ==========================================================================
+           CHARTS TELEMETRY (CHART.JS)
+           ========================================================================== */
+        function initCharts() {
+            // Throughput Chart
+            const ctx1 = document.getElementById('chart-throughput').getContext('2d');
+            throughputChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: Array(15).fill(''),
+                    datasets: [
+                        {
+                            label: 'Tráfico LAN (Kbps)',
+                            data: Array(15).fill(0),
+                            borderColor: '#06b6d4',
+                            backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0
+                        },
+                        {
+                            label: 'Tráfico WAN (Kbps)',
+                            data: Array(15).fill(0),
+                            borderColor: '#a855f7',
+                            backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#94a3b8', font: { size: 10 } } } },
+                    scales: {
+                        x: { display: false },
+                        y: { grid: { color: '#1e293b' }, ticks: { color: '#64748b', font: { size: 9 } } }
+                    }
+                }
+            });
+
+            // Protocol Donut Chart
+            const ctx2 = document.getElementById('chart-protocols').getContext('2d');
+            protocolChart = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['HTTP', 'HTTPS', 'SSH', 'Telnet', 'Mail', 'DNS/ICMP'],
+                    datasets: [{
+                        data: [1, 1, 1, 1, 1, 1],
+                        backgroundColor: ['#f59e0b', '#10b981', '#3b82f6', '#ef4444', '#a855f7', '#06b6d4'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 9 } } } }
+                }
+            });
+
+            // Periodic chart update loop
+            setInterval(() => {
+                const dataLan = throughputChart.data.datasets[0].data;
+                const dataWan = throughputChart.data.datasets[1].data;
+
+                dataLan.shift();
+                dataWan.shift();
+                dataLan.push(stats.lanBytesTx);
+                dataWan.push(stats.wanBytesTx);
+
+                stats.lanBytesTx = 0;
+                stats.wanBytesTx = 0;
+
+                throughputChart.update('none');
+            }, 1000);
+        }
+
+        function updateCharts() {
+            if (!protocolChart) return;
+            const p = stats.protocolCounts;
+            const mailSum = p.SMTP + p.IMAP + p.POP3;
+            const otherSum = p.DNS + p.ICMP;
+
+            protocolChart.data.datasets[0].data = [
+                p.HTTP || 1,
+                p.HTTPS || 1,
+                p.SSH || 1,
+                p.Telnet || 1,
+                mailSum || 1,
+                otherSum || 1
+            ];
+            protocolChart.update();
+        }
+
+        /* ==========================================================================
+           BACKGROUND TRAFFIC & SCENARIO AUTOMATION
+           ========================================================================== */
+        function toggleBackgroundTraffic() {
+            isBackgroundTrafficActive = !isBackgroundTrafficActive;
+            const dot = document.getElementById('bg-traffic-dot');
+            const btn = document.getElementById('bg-traffic-btn');
+
+            if (isBackgroundTrafficActive) {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping";
+                btn.classList.add('border-emerald-700', 'text-emerald-300');
+                addLog('INFO', 'Tráfico automático de fondo ACTIVADO');
+                bgTrafficInterval = setInterval(() => {
+                    const devs = ['PC-01', 'Laptop-02', 'Server-03'];
+                    const protos = ['HTTP', 'HTTPS', 'DNS', 'HTTPS', 'SSH'];
+                    const randomDev = devs[Math.floor(Math.random() * devs.length)];
+                    const randomProto = protos[Math.floor(Math.random() * protos.length)];
+                    createAndDispatchPacket(randomDev, randomProto, 'Auto Background Simulation Data');
+                }, 2500);
+            } else {
+                dot.className = "w-2.5 h-2.5 rounded-full bg-slate-500";
+                btn.classList.remove('border-emerald-700', 'text-emerald-300');
+                clearInterval(bgTrafficInterval);
+                addLog('INFO', 'Tráfico automático de fondo DESACTIVADO');
+            }
+        }
+
+        function runScenario(scen) {
+            if (scen === 'http_vs_https') {
+                addLog('INFO', '--- INICIANDO ESCENARIO 1: HTTP vs HTTPS ---');
+                createAndDispatchPacket('PC-01', 'HTTP', 'GET /login.html HTTP/1.1 (USER: admin PASS: 123)');
+                setTimeout(() => {
+                    createAndDispatchPacket('Laptop-02', 'HTTPS', 'ClientHello TLS 1.3 (Secure Encrypted Session)');
+                }, 1200);
+            } 
+            else if (scen === 'mail_workflow') {
+                addLog('INFO', '--- INICIANDO ESCENARIO 2: FLUJO DE CORREO SMTP -> IMAP ---');
+                createAndDispatchPacket('Laptop-02', 'SMTP', 'MAIL FROM:<user@office.com> RCPT TO:<boss@corp.com>');
+                setTimeout(() => {
+                    createAndDispatchPacket('PC-01', 'IMAP', 'A102 FETCH 1:5 (BODY[HEADER]) Synchronize Inbox');
+                }, 1400);
+            } 
+            else if (scen === 'ssh_vs_telnet') {
+                addLog('INFO', '--- INICIANDO ESCENARIO 3: AUDITORÍA SSH vs TELNET ---');
+                createAndDispatchPacket('PC-01', 'SSH', 'ssh root@198.51.100.77 (AES-256 Encrypted)');
+                setTimeout(() => {
+                    createAndDispatchPacket('Server-03', 'Telnet', 'telnet admin@198.51.100.77 (Cleartext Pass: RootSecret!)');
+                }, 1300);
+            }
+            else if (scen === 'firewall_test') {
+                addLog('INFO', '--- INICIANDO ESCENARIO 4: PRUEBA BLOQUEO FIREWALL ---');
+                // Ensure Telnet is blocked
+                if (firewallRules['Telnet']) toggleFirewallRule('Telnet');
+                createAndDispatchPacket('PC-01', 'Telnet', 'Intento de conexión Telnet bloqueado por Firewall');
+            }
+        }
+
+        function selectDevice(devKey) {
+            document.getElementById('sim-source').value = devKey;
+            addLog('INFO', `Equipo ${devKey} seleccionado como origen de tráfico`);
+        }
+
+        function resetSimulationState() {
+            activePackets = [];
+            natTable = [];
+            packetLogs = [];
+            stats.protocolCounts = { HTTP: 0, HTTPS: 0, SSH: 0, Telnet: 0, SMTP: 0, IMAP: 0, POP3: 0, DNS: 0, ICMP: 0 };
+            renderNatTable();
+            renderLogs();
+            updateCharts();
+            addLog('INFO', 'Estado completo del Router reiniciado.');
+        }
+    </script>
+</body>
+</html>

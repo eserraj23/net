@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b1220">
+<title>IP LAB — Laboratorio interactivo de Protocolo IP</title>
+<style>
+:root{--bg:#080e19;--panel:#101a2a;--panel2:#142238;--line:#243650;--text:#e8f0fc;--muted:#91a4bd;--cyan:#43d9f5;--blue:#5795ff;--green:#55d6a1;--orange:#ffb454;--red:#ff667e;--purple:#b69cff;--shadow:0 18px 50px #0005}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 20% -10%,#15304a 0,transparent 40%),var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:1480px;margin:auto;padding:0 28px}
+header{position:sticky;top:0;z-index:20;background:#080e19eF;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.top{height:72px;display:flex;align-items:center;justify-content:space-between;gap:24px}.brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:.08em}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--cyan),var(--blue));display:grid;place-items:center;color:#06101d;font-size:19px;box-shadow:0 6px 22px #43d9f544}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.16em;font-weight:700}.nav{display:flex;gap:6px;flex-wrap:wrap}.nav a{color:var(--muted);text-decoration:none;padding:9px 12px;border-radius:9px;font-size:13px;font-weight:650}.nav a:hover,.nav a.active{background:#16263c;color:var(--cyan)}.status{font:11px ui-monospace,monospace;color:var(--green);white-space:nowrap}
+.hero{padding:58px 0 38px;display:grid;grid-template-columns:1.4fr .8fr;gap:36px;align-items:center}.eyebrow{color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}.hero h1{font-size:clamp(36px,5vw,64px);line-height:1.04;letter-spacing:-.045em;margin:12px 0 18px}.hero h1 span{color:var(--cyan)}.hero p{max-width:720px;color:var(--muted);font-size:17px}.hero-card{background:linear-gradient(145deg,#142943,#0d1727);border:1px solid #2c4562;border-radius:20px;padding:24px;box-shadow:var(--shadow)}.hero-card .big{font:800 38px ui-monospace,monospace;color:var(--cyan)}.hero-card .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}.mini div{background:#0b1524;border:1px solid var(--line);padding:12px;border-radius:12px}.mini b{display:block;font:700 18px ui-monospace,monospace}.mini span{font-size:11px;color:var(--muted)}
+main{padding-bottom:80px}.section{padding:30px 0 44px;scroll-margin-top:90px}.section-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:20px}.section-head h2{font-size:27px;margin:5px 0 0;letter-spacing:-.03em}.section-head p{color:var(--muted);margin:0;max-width:650px}.kicker{font-size:10px;color:var(--cyan);font-weight:800;letter-spacing:.18em;text-transform:uppercase}
+.grid{display:grid;gap:16px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.panel{background:linear-gradient(160deg,#111e30,#0d1726);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 30px #0002}.panel h3{margin:0 0 10px;font-size:16px}.muted{color:var(--muted)}.small{font-size:12px}.tag{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 9px;color:var(--muted);font:11px ui-monospace,monospace}.tag.cyan{color:var(--cyan);border-color:#236076;background:#0d2634}.tag.green{color:var(--green);border-color:#245943;background:#10271f}.tag.orange{color:var(--orange);border-color:#674b27;background:#2a2115}
+.stack{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.layer{flex:1;min-width:130px;padding:14px;border-radius:12px;border:1px solid var(--line);background:#101c2d;text-align:center}.layer b{display:block}.layer small{color:var(--muted)}.arrow{color:var(--cyan);font-size:22px}.callout{border-left:3px solid var(--cyan);background:#102538;padding:13px 16px;border-radius:0 10px 10px 0;color:#c6d9eb;margin-top:14px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}label{font-size:12px;color:var(--muted);display:block;margin-bottom:6px}select,input[type=text],input[type=number]{background:#091422;color:var(--text);border:1px solid #2a405b;border-radius:9px;padding:10px 12px;outline:none;min-width:0}select:focus,input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #43d9f51a}.field{min-width:130px}.btn{border:1px solid #31506c;color:var(--text);background:#16283d;border-radius:9px;padding:10px 14px;font-weight:700;font-size:13px;transition:.2s}.btn:hover{border-color:var(--cyan);transform:translateY(-1px)}.btn.primary{background:linear-gradient(120deg,#1b9dbb,#3979dc);border:0;color:#04111d}.btn.ghost{background:transparent}.btn.danger{border-color:#71394a;color:#ff9aaa}.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.packet-layout{display:grid;grid-template-columns:1.5fr .8fr;gap:16px}.header-map{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}.bit-field{position:relative;min-height:65px;border:1px solid #35506c;border-radius:7px;background:#162b42;padding:8px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;transition:.18s;cursor:pointer}.bit-field:hover,.bit-field.selected{border-color:var(--cyan);background:#164056;box-shadow:0 0 0 2px #43d9f522}.bit-field .name{font-size:10px;color:#b8cbe0;font-weight:700}.bit-field .val{font:700 13px ui-monospace,monospace;color:#fff;margin-top:4px}.bit-field .bits{font:9px ui-monospace,monospace;color:var(--cyan)}.span2{grid-column:span 2}.span4{grid-column:span 4}.span8{grid-column:span 8}
+.detail{min-height:260px}.detail h3{color:var(--cyan)}.detail .metric{font:700 24px ui-monospace,monospace;margin:8px 0}.hex{white-space:pre-wrap;word-break:break-word;background:#07111e;border:1px solid var(--line);border-radius:10px;padding:13px;color:#a8d7ff;font:12px/1.8 ui-monospace,monospace}.binary{color:#8eabc9}.table{width:100%;border-collapse:collapse;font-size:12px}.table th,.table td{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left}.table th{color:var(--muted);font-weight:700}.table td{font-family:ui-monospace,monospace}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}.compare>div{border:1px solid var(--line);border-radius:12px;padding:15px;background:#0b1625}.compare h4{margin:0 0 8px}.compare ul{margin:0;padding-left:18px;color:var(--muted);font-size:13px}.compare li{margin:5px 0}
+.route{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0;position:relative}.hop{z-index:1;width:76px;text-align:center}.node{width:48px;height:48px;margin:auto auto 8px;border-radius:15px;border:1px solid #375674;background:#142b42;display:grid;place-items:center;font-size:20px}.hop small{display:block;color:var(--muted);font-size:10px}.hop b{font:11px ui-monospace,monospace}.wire{height:2px;background:#31506c;flex:1;position:relative}.wire:after{content:"";position:absolute;right:0;top:-4px;border-left:8px solid var(--cyan);border-top:5px solid transparent;border-bottom:5px solid transparent}.wire.passed{background:var(--green)}.wire.passed:after{border-left-color:var(--green)}
+.range{width:100%;accent-color:var(--cyan)}.output{font:700 22px ui-monospace,monospace;color:var(--cyan)}.result{padding:13px;border:1px solid var(--line);border-radius:10px;background:#091523;margin-top:12px}.result.good{border-color:#286247}.result.bad{border-color:#773a4a}.result strong{display:block;margin-bottom:4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}.tab{padding:8px 12px;border:1px solid var(--line);border-radius:9px;color:var(--muted);background:#0b1625;font-size:12px;font-weight:700}.tab.active{background:#15384b;border-color:#2b8196;color:var(--cyan)}
+.scenario{cursor:pointer;transition:.2s}.scenario:hover{transform:translateY(-3px);border-color:#3d7995}.scenario.active{border-color:var(--cyan);background:#10283a}.scenario .icon{font-size:25px}.scenario p{color:var(--muted);font-size:13px}.scenario-detail{min-height:190px}
+footer{border-top:1px solid var(--line);padding:22px 0 35px;color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:12px}.credit{color:#6f89a8;font:11px ui-monospace,monospace}
+.toast{position:fixed;right:22px;bottom:22px;z-index:40;background:#142b40;border:1px solid #3c718d;border-radius:12px;padding:14px 18px;box-shadow:var(--shadow);max-width:320px;opacity:0;transform:translateY(12px);pointer-events:none;transition:.25s}.toast.show{opacity:1;transform:translateY(0)}.toast.error{border-color:var(--red)}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.packet-layout{grid-template-columns:1fr}.g3{grid-template-columns:1fr 1fr}.nav{display:none}}
+@media(max-width:620px){.shell{padding:0 15px}.top{height:62px}.hero{padding:38px 0 24px}.g2,.g3,.compare{grid-template-columns:1fr}.section-head{display:block}.section-head p{margin-top:8px}.header-map{grid-template-columns:repeat(4,minmax(0,1fr))}.span8{grid-column:span 4}.span4{grid-column:span 4}.span2{grid-column:span 2}.route{gap:2px}.hop{width:56px}.node{width:38px;height:38px}.hop small{font-size:9px}.mini{grid-template-columns:1fr 1fr!important}}
+
+.encap-stage{display:grid;gap:12px;margin-top:14px}
+.encap-layer{border:1px solid var(--line);border-radius:13px;background:#091523;padding:14px;opacity:.42;transform:translateY(5px);transition:.35s}
+.encap-layer.visible{opacity:1;transform:translateY(0);border-color:#32718b;box-shadow:0 0 0 1px #43d9f51a}
+.encap-layer.current{border-color:var(--cyan);background:#10283a;box-shadow:0 0 0 2px #43d9f522}
+.encap-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.encap-title{font-weight:800}.encap-sub{font-size:11px;color:var(--muted)}
+.bytes{display:flex;gap:5px;align-items:stretch;flex-wrap:wrap}
+.byte-block{padding:10px 12px;border-radius:8px;border:1px solid #35506c;background:#14283e;min-width:75px;text-align:center;flex:1}
+.byte-block b{display:block;font:700 12px ui-monospace,monospace}.byte-block small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.byte-block.tcp{background:#153447;border-color:#26718a}.byte-block.ip{background:#1c2947;border-color:#536da7}.byte-block.eth{background:#2b2344;border-color:#7158a7}.byte-block.data{background:#16352f;border-color:#347d67}
+.encap-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:15px}
+.progress-track{height:6px;background:#1b2b40;border-radius:99px;overflow:hidden;margin:12px 0}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--blue));transition:width .35s}
+.encap-explain{min-height:92px;background:#0b1727;border:1px solid var(--line);border-radius:11px;padding:14px}
+.encap-explain strong{color:var(--cyan);display:block;margin-bottom:5px}
+.encap-foot{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.encap-foot div{border:1px solid var(--line);background:#0b1625;padding:11px;border-radius:10px}
+.encap-foot b{display:block;font:700 12px ui-monospace,monospace}.encap-foot span{font-size:10px;color:var(--muted)}
+@media(max-width:620px){.encap-foot{grid-template-columns:1fr}.byte-block{min-width:65px}}
+
+</style>
+</head>
+<body>
+<header><div class="shell top">
+ <div class="brand"><div class="logo">IP</div><div>IP<span style="color:var(--cyan)">LAB</span><small>NETWORK PROTOCOL EXPLORER</small></div></div>
+ <nav class="nav"><a href="#intro" class="active">Fundamentos</a><a href="#header">Cabecera IP</a><a href="#encapsulation">Encapsulación</a><a href="#lab">Laboratorio</a><a href="#scenarios">Casos reales</a></nav>
+ <div class="status">● SISTEMA LISTO</div>
+</div></header>
+<div class="shell">
+<section class="hero" id="intro">
+ <div><div class="eyebrow">Laboratorio interactivo · Redes TCP/IP</div><h1>Descubre cómo viajan los <span>paquetes IP</span></h1>
+ <p>Explora la estructura de IPv4, compara IPv6, observa cómo los routers reenvían datagramas y experimenta con TTL, fragmentación y direccionamiento CIDR.</p>
+ <div class="stack" style="margin-top:22px"><span class="tag cyan">IPv4 / IPv6</span><span class="tag">OSI · Capa 3</span><span class="tag">Simulación local</span></div></div>
+ <div class="hero-card"><div class="eyebrow">El protocolo de Internet</div><div class="big">192.0.2.10</div><div class="muted small">Ejemplo de dirección IPv4 de documentación</div><div class="mini"><div><b>32 bit</b><span>IPv4</span></div><div><b>128 bit</b><span>IPv6</span></div><div><b>TTL</b><span>Control de saltos</span></div></div></div>
+</section>
+<main>
+<section class="section">
+ <div class="section-head"><div><div class="kicker">01 / Conceptos esenciales</div><h2>El papel de IP en la red</h2></div><p>IP permite direccionar y encaminar datagramas entre redes distintas. No establece una sesión ni garantiza que los paquetes lleguen.</p></div>
+ <div class="grid g2">
+  <div class="panel"><h3>IP dentro de la pila TCP/IP</h3><div class="stack" style="flex-direction:column;align-items:stretch">
+   <div class="layer"><b>Aplicación</b><small>HTTP · DNS · SMTP · SSH</small></div><div class="arrow" style="text-align:center">↓</div>
+   <div class="layer" style="border-color:#27758a;background:#103044"><b style="color:var(--cyan)">Transporte</b><small>TCP · UDP</small></div><div class="arrow" style="text-align:center">↓</div>
+   <div class="layer" style="border-color:#27758a;background:#103044"><b style="color:var(--cyan)">Internet / Red</b><small>IPv4 · IPv6 · ICMP</small></div><div class="arrow" style="text-align:center">↓</div>
+   <div class="layer"><b>Acceso a red</b><small>Ethernet · Wi-Fi · Fibra</small></div>
+  </div></div>
+  <div class="panel"><h3>Cuatro principios de IP</h3>
+   <div style="display:grid;gap:14px">
+    <div><span class="tag cyan">01 · Sin conexión</span><p class="muted small">Cada datagrama se trata de forma independiente. No hay negociación previa entre origen y destino.</p></div>
+    <div><span class="tag cyan">02 · Best effort</span><p class="muted small">IP hace su mejor esfuerzo, pero no garantiza entrega, orden, latencia ni ausencia de duplicados.</p></div>
+    <div><span class="tag cyan">03 · Enrutamiento</span><p class="muted small">Los routers consultan sus tablas de rutas y reenvían el paquete hacia el siguiente salto.</p></div>
+    <div><span class="tag cyan">04 · Independiente del medio</span><p class="muted small">El mismo datagrama IP puede atravesar Ethernet, Wi-Fi, enlaces ópticos o redes móviles.</p></div>
+   </div>
+  </div>
+ </div>
+ <div class="callout"><b>Encapsulación:</b> TCP/UDP aporta puertos y control de transporte; IP añade direcciones lógicas y encaminamiento; Ethernet/Wi-Fi crea la trama del enlace para el siguiente salto. Las direcciones MAC cambian salto a salto, las IP normalmente se mantienen (salvo NAT).</div>
+</section>
+
+<section class="section" id="header">
+ <div class="section-head"><div><div class="kicker">02 / Explorador de paquetes</div><h2>Anatomía de una cabecera IPv4</h2></div><p>Selecciona un preset y pulsa cualquier campo para consultar su función, tamaño y ejemplo. La cabecera mínima ocupa 20 bytes.</p></div>
+ <div class="toolbar">
+  <div class="field" style="flex:1"><label for="preset">PRESET DE PAQUETE</label><select id="preset" style="width:100%">
+   <option value="https">Petición HTTPS a una web</option><option value="dns">Consulta DNS (UDP)</option><option value="ping">Ping ICMP con TTL bajo</option><option value="fragment">Datagrama fragmentado</option>
+  </select></div><button class="btn primary" id="randomize">↻ Restaurar preset</button>
+ </div>
+ <div class="packet-layout">
+  <div class="panel"><div class="stack" style="justify-content:space-between;margin-bottom:12px"><b>Cabecera IPv4 · mapa de bits</b><span class="tag cyan" id="headerSize">20 bytes · 160 bits</span></div>
+   <div class="header-map" id="headerMap"></div>
+   <div style="margin-top:18px"><div class="stack" style="justify-content:space-between;margin-bottom:8px"><b class="small">Datagrama en hexadecimal (simplificado)</b><span class="tag">Big-endian</span></div><div class="hex" id="hexDump"></div></div>
+   <div style="margin-top:14px"><b class="small">Vista binaria · primeros 32 bits</b><div class="hex binary" id="binaryDump"></div></div>
+  </div>
+  <aside class="panel detail" id="fieldDetail"><div class="kicker">INSPECCIÓN DE CAMPO</div><h3>Version</h3><div class="metric">4 bits</div><p class="muted">Identifica la versión del protocolo IP. Para IPv4 su valor es 4.</p><span class="tag cyan">Ejemplo: 0100</span></aside>
+ </div>
+ <div class="panel" style="margin-top:16px"><div class="section-head" style="margin-bottom:8px"><div><h3>IPv4 frente a IPv6</h3></div><span class="tag">Comparativa rápida</span></div>
+  <div class="compare">
+   <div><h4 style="color:var(--cyan)">IPv4 · 32 bits</h4><ul><li>Direcciones como 192.168.1.20</li><li>Cabecera base de 20 a 60 bytes</li><li>Checksum de cabecera</li><li>Fragmentación posible en origen y routers</li><li>TTL limita la vida del datagrama</li><li>Broadcast disponible</li></ul></div>
+   <div><h4 style="color:var(--purple)">IPv6 · 128 bits</h4><ul><li>Direcciones como 2001:db8::20</li><li>Cabecera base fija de 40 bytes</li><li>Sin checksum de cabecera</li><li>Fragmenta el origen mediante extensión Fragment</li><li>Hop Limit sustituye a TTL</li><li>Multicast y anycast; no broadcast</li></ul></div>
+  </div>
+ </div>
+</section>
+
+
+<section class="section" id="encapsulation">
+ <div class="section-head"><div><div class="kicker">03 / Animación guiada</div><h2>Encapsulación: de TCP a Ethernet</h2></div><p>Avanza paso a paso y observa cómo cada capa añade su propia cabecera. En el receptor, el proceso se realiza a la inversa: desencapsulación.</p></div>
+ <div class="panel">
+  <div class="stack" style="justify-content:space-between">
+   <div><span class="tag cyan">EJEMPLO DIDÁCTICO</span><h3 style="margin:9px 0 2px">Enviar una petición HTTPS</h3><span class="small muted">Cliente 192.168.1.20 → servidor 203.0.113.80</span></div>
+   <span class="tag">TCP · IPv4 · Ethernet II</span>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="encapProgress"></div></div>
+  <div class="stack" style="justify-content:space-between"><span class="small muted" id="encapStepLabel">Paso 1 de 4 · Segmento TCP</span><span class="small" style="color:var(--cyan)" id="encapPercent">25 %</span></div>
+  <div class="encap-stage">
+   <div class="encap-layer current" id="encapTcp">
+    <div class="encap-head"><div><div class="encap-title">① Segmento TCP</div><div class="encap-sub">Capa de transporte · puertos y control de conexión</div></div><span class="tag cyan">TCP</span></div>
+    <div class="bytes"><div class="byte-block tcp"><b>443</b><small>Puerto origen</small></div><div class="byte-block tcp"><b>51524</b><small>Puerto destino</small></div><div class="byte-block tcp"><b>SEQ / ACK</b><small>Secuencia y acuse</small></div><div class="byte-block tcp"><b>FLAGS</b><small>PSH · ACK</small></div><div class="byte-block data"><b>DATOS</b><small>Solicitud HTTPS</small></div></div>
+   </div>
+   <div class="encap-layer" id="encapIp">
+    <div class="encap-head"><div><div class="encap-title">② Datagrama IPv4</div><div class="encap-sub">Capa de Internet · añade direccionamiento lógico</div></div><span class="tag">IPv4 · 20 B</span></div>
+    <div class="bytes"><div class="byte-block ip"><b>IPv4 HEADER</b><small>Version · IHL · TTL · Protocol</small></div><div class="byte-block ip"><b>192.168.1.20</b><small>IP origen</small></div><div class="byte-block ip"><b>203.0.113.80</b><small>IP destino</small></div><div class="byte-block tcp"><b>SEGMENTO TCP</b><small>Cabecera TCP + datos</small></div></div>
+   </div>
+   <div class="encap-layer" id="encapEth">
+    <div class="encap-head"><div><div class="encap-title">③ Trama Ethernet II</div><div class="encap-sub">Capa de acceso a red · entrega al siguiente salto local</div></div><span class="tag">EtherType 0x0800</span></div>
+    <div class="bytes"><div class="byte-block eth"><b>MAC DESTINO</b><small>02:AA:BB:CC:DD:01</small></div><div class="byte-block eth"><b>MAC ORIGEN</b><small>02:11:22:33:44:55</small></div><div class="byte-block eth"><b>TIPO</b><small>IPv4 · 0x0800</small></div><div class="byte-block ip"><b>DATAGRAMA IP</b><small>Cabecera IP + segmento TCP</small></div><div class="byte-block eth"><b>FCS</b><small>CRC-32 · comprobación</small></div></div>
+   </div>
+   <div class="encap-layer" id="encapWire">
+    <div class="encap-head"><div><div class="encap-title">④ Transmisión por el medio</div><div class="encap-sub">La interfaz transmite la trama como una secuencia de bits</div></div><span class="tag green">Enlace físico</span></div>
+    <div class="hex" style="text-align:center;color:var(--green);letter-spacing:.18em">10101010 10101010 10101011 ··· BITS DE LA TRAMA ···</div>
+   </div>
+  </div>
+  <div class="encap-explain" id="encapExplain" style="margin-top:14px"><strong>Segmento TCP: la información de transporte</strong><span class="muted small">La aplicación entrega datos a TCP. TCP añade puertos, números de secuencia y campos de control para gestionar la comunicación extremo a extremo.</span></div>
+  <div class="encap-controls">
+   <button class="btn" id="encapPrev" disabled>← Anterior</button><button class="btn primary" id="encapNext">Siguiente paso →</button><button class="btn" id="encapPlay">▶ Reproducir</button><button class="btn ghost" id="encapReset">↺ Reiniciar</button>
+  </div>
+  <div class="encap-foot">
+   <div><b>TCP · extremo a extremo</b><span>Los puertos identifican aplicaciones y procesos.</span></div>
+   <div><b>IP · origen a destino</b><span>Las direcciones IP permiten encaminar entre redes.</span></div>
+   <div><b>Ethernet · salto local</b><span>Las direcciones MAC identifican interfaces del enlace actual.</span></div>
+  </div>
+ </div>
+ <div class="callout"><b>Idea clave:</b> al pasar por un router, la trama Ethernet recibida se elimina y se crea otra para el siguiente enlace. El datagrama IP continúa su camino (salvo cambios como TTL, checksum o traducción NAT). Las MAC de origen y destino cambian en cada salto.</div>
+</section>
+
+<section class="section" id="lab">
+ <div class="section-head"><div><div class="kicker">03 / Laboratorio de red</div><h2>Experimenta con el comportamiento IP</h2></div><p>Modifica parámetros y observa cómo cambian el recorrido, los fragmentos y el resultado del direccionamiento.</p></div>
+ <div class="tabs"><button class="tab active" data-tab="ttl">TTL y enrutamiento</button><button class="tab" data-tab="frag">Fragmentación y MTU</button><button class="tab" data-tab="cidr">Calculadora CIDR</button></div>
+ <div id="ttlPanel" class="panel">
+  <div class="grid g2">
+   <div><h3>Configura el paquete</h3><label>TTL inicial: <b class="output" id="ttlValue">3</b></label><input class="range" id="ttl" type="range" min="1" max="10" value="3"><div class="stack" style="justify-content:space-between"><span class="small muted">1 salto</span><span class="small muted">10 saltos</span></div>
+    <p class="muted small">Cada router reduce el TTL en una unidad. Si al procesarlo llega a cero, descarta el datagrama y normalmente envía ICMP Time Exceeded (tipo 11).</p>
+    <button class="btn primary" id="runTTL">▶ Enviar datagrama</button> <button class="btn" id="resetTTL">Reiniciar</button>
+   </div>
+   <div><h3>Resultado del recorrido</h3><div class="route" id="route"></div><div class="result" id="ttlResult"><strong>Preparado para transmitir</strong><span class="muted small">Ajusta el TTL y pulsa Enviar datagrama.</span></div></div>
+  </div>
+ </div>
+ <div id="fragPanel" class="panel" hidden>
+  <div class="grid g2">
+   <div><h3>Parámetros del datagrama</h3><div class="toolbar"><div class="field"><label>Tamaño total (bytes)</label><input id="dgSize" type="number" min="100" max="9000" value="4000"></div><div class="field"><label>MTU del enlace (bytes)</label><input id="mtu" type="number" min="68" max="9000" value="1500"></div></div>
+    <p class="small muted">La simulación usa una cabecera IPv4 de 20 bytes sin opciones. La carga útil de cada fragmento (excepto el último) se alinea a múltiplos de 8 bytes.</p><button class="btn primary" id="fragmentBtn">Dividir datagrama</button>
+   </div>
+   <div><h3>Reglas de fragmentación</h3><div class="result"><strong>DF = 0</strong><span class="muted small">El datagrama puede fragmentarse si el enlace no admite su tamaño.</span></div><div class="result"><strong>MF = 1</strong><span class="muted small">Indica que quedan más fragmentos después de este.</span></div><div class="result"><strong>Fragment Offset</strong><span class="muted small">Posición de la carga útil, expresada en unidades de 8 bytes.</span></div></div>
+  </div>
+  <div id="fragOutput" style="margin-top:18px"></div>
+ </div>
+ <div id="cidrPanel" class="panel" hidden>
+  <div class="grid g2">
+   <div><h3>Comprobador de subred IPv4</h3><div class="toolbar"><div class="field" style="flex:1"><label>Dirección IP</label><input id="ipAddr" type="text" value="192.168.1.34" style="width:100%"></div><div class="field"><label>Prefijo CIDR</label><select id="cidr" style="width:100%"><option>24</option><option>16</option><option>25</option><option>26</option><option>27</option><option>28</option><option>29</option><option>30</option><option>8</option><option>20</option><option>22</option></select></div></div><button class="btn primary" id="calcCIDR">Calcular subred</button></div>
+   <div><h3>Direcciones de prueba</h3><label>IP que quieres comprobar</label><input id="testIP" type="text" value="192.168.1.200" style="width:100%"><div id="cidrResult" class="result"><strong>Esperando cálculo</strong><span class="muted small">Se mostrará la red, broadcast, rango de hosts y pertenencia.</span></div></div>
+  </div>
+  <div id="cidrDetails" style="margin-top:16px"></div>
+ </div>
+</section>
+
+<section class="section" id="scenarios">
+ <div class="section-head"><div><div class="kicker">04 / IP en el mundo real</div><h2>Escenarios cotidianos</h2></div><p>El protocolo IP trabaja junto a otros protocolos para ofrecer conectividad útil en aplicaciones reales.</p></div>
+ <div class="grid g3" id="scenarioCards">
+  <div class="panel scenario active" data-scenario="web"><div class="icon">🌐</div><h3>Navegar por una web</h3><p>DNS, ARP, TCP y HTTPS colaboran para abrir una página.</p><span class="tag cyan">DNS · TCP · IP</span></div>
+  <div class="panel scenario" data-scenario="video"><div class="icon">🎥</div><h3>Videollamada y streaming</h3><p>El tiempo real prioriza latencia y continuidad frente a retransmisiones.</p><span class="tag">UDP · RTP · IP</span></div>
+  <div class="panel scenario" data-scenario="diag"><div class="icon">🧭</div><h3>Ping y traceroute</h3><p>ICMP y TTL ayudan a comprobar conectividad y localizar saltos.</p><span class="tag">ICMP · TTL</span></div>
+  <div class="panel scenario" data-scenario="nat"><div class="icon">🏠</div><h3>NAT doméstico</h3><p>El router traduce direcciones privadas a una dirección pública.</p><span class="tag">NAT · IPv4</span></div>
+ </div>
+ <div class="panel scenario-detail" id="scenarioDetail" style="margin-top:14px"></div>
+</section>
+</main>
+<footer><span>IP LAB · Material didáctico de redes de computadores · Simulación local</span><span class="credit">by E.Serra 2026</span></footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const toast=(msg,error=false)=>{let t=$('#toast');t.textContent=msg;t.className='toast show'+(error?' error':'');clearTimeout(window._toast);window._toast=setTimeout(()=>t.className='toast',2800)};
+const presets={
+ https:{version:4,ihl:5,dscp:0,total:60,id:0x4a21,flags:2,offset:0,ttl:64,protocol:6,checksum:0xb861,src:'192.0.2.10',dst:'198.51.100.25',payload:'TCP · puerto destino 443 · HTTPS'},
+ dns:{version:4,ihl:5,dscp:0,total:72,id:0x2d10,flags:2,offset:0,ttl:64,protocol:17,checksum:0x9c2a,src:'192.168.1.20',dst:'1.1.1.1',payload:'UDP · puerto destino 53 · consulta A'},
+ ping:{version:4,ihl:5,dscp:0,total:84,id:0x1107,flags:2,offset:0,ttl:1,protocol:1,checksum:0x7a2f,src:'192.168.1.20',dst:'8.8.8.8',payload:'ICMP Echo Request'},
+ fragment:{version:4,ihl:5,dscp:0,total:1500,id:0x7c31,flags:1,offset:185,ttl:48,protocol:17,checksum:0x2a91,src:'10.0.0.8',dst:'203.0.113.50',payload:'Fragmento UDP · MF=1 · offset=1480 bytes'}
+};
+let current={...presets.https};
+const fields=[
+ {key:'version',name:'Version',bits:4,span:1,desc:'Identifica la versión del protocolo IP. El valor 4 indica IPv4.',example:'0100 (4)',size:'4 bits'},
+ {key:'ihl',name:'IHL',bits:4,span:1,desc:'Internet Header Length: longitud de cabecera en palabras de 32 bits. El mínimo es 5 (20 bytes).',example:'0101 = 20 bytes',size:'4 bits'},
+ {key:'dscp',name:'DSCP / ECN',bits:8,span:2,desc:'DSCP clasifica el tráfico para QoS; ECN permite señalizar congestión sin descartar necesariamente el paquete.',example:'0x00 · servicio best effort',size:'8 bits'},
+ {key:'total',name:'Total Length',bits:16,span:2,desc:'Longitud total del datagrama IPv4, cabecera y datos incluidos. Máximo teórico: 65.535 bytes.',example:'0x003C = 60 bytes',size:'16 bits'},
+ {key:'id',name:'Identification',bits:16,span:2,desc:'Identificador usado para asociar fragmentos que pertenecen al mismo datagrama original.',example:'0x4A21',size:'16 bits'},
+ {key:'flags',name:'Flags',bits:3,span:1,desc:'Bit reservado (0), DF (Don’t Fragment) y MF (More Fragments). DF=1 prohíbe fragmentar; MF=1 indica más fragmentos.',example:'010 = DF=1, MF=0',size:'3 bits'},
+ {key:'offset',name:'Fragment Offset',bits:13,span:1,desc:'Posición del fragmento dentro de los datos originales, en unidades de 8 bytes.',example:'185 → byte 1480',size:'13 bits'},
+ {key:'ttl',name:'TTL',bits:8,span:1,desc:'Time To Live. Cada router reduce el valor al menos en uno; al agotarse, descarta el paquete para evitar bucles.',example:'64 saltos máximos',size:'8 bits'},
+ {key:'protocol',name:'Protocol',bits:8,span:1,desc:'Identifica el protocolo encapsulado en la carga útil: TCP=6, UDP=17, ICMP=1.',example:'06 = TCP',size:'8 bits'},
+ {key:'checksum',name:'Header Checksum',bits:16,span:2,desc:'Comprobación de errores de la cabecera IPv4. Se recalcula en cada router porque cambia TTL. No protege los datos.',example:'0xB861',size:'16 bits'},
+ {key:'src',name:'Source IP',bits:32,span:4,desc:'Dirección IPv4 lógica del emisor del datagrama. Puede ser modificada por NAT.',example:'192.0.2.10',size:'32 bits'},
+ {key:'dst',name:'Destination IP',bits:32,span:4,desc:'Dirección IPv4 lógica del destino. Los routers la consultan para decidir el siguiente salto.',example:'198.51.100.25',size:'32 bits'},
+ {key:'options',name:'Options',bits:0,span:4,desc:'Campo opcional de longitud variable. Si existe, IHL es mayor que 5. Su uso es poco frecuente en redes actuales.',example:'Sin opciones · IHL=5',size:'0–40 bytes'},
+ {key:'payload',name:'Payload',bits:0,span:8,desc:'Datos transportados por IP: por ejemplo, un segmento TCP, un datagrama UDP o un mensaje ICMP.',example:'Segmento TCP / UDP / ICMP',size:'Variable'}
+];
+function renderHeader(){
+ const map=$('#headerMap');map.innerHTML='';
+ fields.forEach(f=>{let d=document.createElement('div');d.className='bit-field span'+f.span+(f.key==='version'?' selected':'');d.dataset.key=f.key;let val=current[f.key];if(f.key==='flags')val='DF '+((current.flags>>1)&1)+' · MF '+(current.flags&1);if(f.key==='protocol')val=({6:'TCP · 6',17:'UDP · 17',1:'ICMP · 1'})[val]||val;if(f.key==='src'||f.key==='dst')val=current[f.key];if(f.key==='options')val='No incluidas';if(f.key==='payload')val=current.payload;d.innerHTML=`<span class="name">${f.name}</span><span class="val">${val}</span><span class="bits">${f.size}</span>`;d.onclick=()=>showField(f.key);map.appendChild(d)});
+ showField('version');renderHex();
+}
+function showField(key){let f=fields.find(x=>x.key===key);$$('.bit-field').forEach(x=>x.classList.toggle('selected',x.dataset.key===key));let v=current[key];if(key==='flags')v=`DF=${(current.flags>>1)&1}, MF=${current.flags&1}`;if(key==='protocol')v=({6:'TCP (6)',17:'UDP (17)',1:'ICMP (1)'})[v]||v;if(key==='src'||key==='dst')v=current[key];if(key==='payload')v=current.payload;if(key==='options')v='Sin opciones';$('#fieldDetail').innerHTML=`<div class="kicker">INSPECCIÓN DE CAMPO</div><h3>${f.name}</h3><div class="metric">${f.size}</div><p class="muted">${f.desc}</p><div class="result"><strong>Valor del preset</strong><span style="font:700 15px ui-monospace,monospace;color:var(--cyan)">${v}</span></div><p class="small muted">Ejemplo práctico: ${f.example}</p>`}
+function ipBytes(ip){return ip.split('.').map(Number)}
+function u16(n){return [(n>>8)&255,n&255]}
+function renderHex(){
+ let b=[(current.version<<4)|current.ihl,current.dscp,...u16(current.total),...u16(current.id),((current.flags&7)<<13)|current.offset>>8,(current.offset&255),current.ttl,current.protocol,...u16(current.checksum),...ipBytes(current.src),...ipBytes(current.dst)];
+ // Correct flags+offset 16-bit network field
+ let fo=((current.flags&7)<<13)|(current.offset&8191);b[6]=(fo>>8)&255;b[7]=fo&255;
+ let hx=b.map(x=>x.toString(16).padStart(2,'0').toUpperCase());$('#hexDump').textContent=hx.join(' ')+'  |  '+current.payload;
+ $('#binaryDump').textContent=b.slice(0,4).map(x=>x.toString(2).padStart(8,'0')).join('  ');
+ $('#headerSize').textContent=(current.ihl*4)+' bytes · '+(current.ihl*32)+' bits';
+}
+function loadPreset(){current={...presets[$('#preset').value]};renderHeader()}
+$('#preset').onchange=loadPreset;$('#randomize').onclick=loadPreset;loadPreset();
+
+// Navegación por módulos
+$$('.tab').forEach(t=>t.onclick=()=>{$$('.tab').forEach(x=>x.classList.toggle('active',x===t));['ttl','frag','cidr'].forEach(k=>$('#'+k+'Panel').hidden=k!==t.dataset.tab)});
+
+// TTL / routing
+const hops=['Router A','Router B','Router C','Router D','Destino'];
+function drawRoute(ttl=3,done=false){let r=$('#route');r.innerHTML='';hops.forEach((h,i)=>{let passed=i<Math.min(ttl,4);let hop=document.createElement('div');hop.className='hop';hop.innerHTML=`<div class="node" style="${passed?'border-color:var(--green);color:var(--green)':''}">${i===4?'◎':'⇄'}</div><b>${h}</b><small>${i===4?'198.51.100.20':`Salto ${i+1}`}</small>`;r.appendChild(hop);if(i<4){let w=document.createElement('div');w.className='wire'+(passed?' passed':'');r.appendChild(w)}})}
+function runTTL(){let ttl=+$('#ttl').value;drawRoute(ttl);let success=ttl>=5;let res=$('#ttlResult');if(success){res.className='result good';res.innerHTML='<strong style="color:var(--green)">✓ Datagrama entregado</strong><span class="muted small">El paquete alcanza el destino tras 4 routers. TTL restante: '+(ttl-4)+'.</span>'}else{res.className='result bad';res.innerHTML='<strong style="color:var(--red)">✕ Paquete descartado · ICMP Time Exceeded</strong><span class="muted small">El TTL se agotó en el salto '+ttl+'. El router descarta el datagrama y genera ICMP tipo 11, código 0.</span>'}toast(success?'Paquete entregado al destino':'TTL agotado: paquete descartado',!success)}
+$('#ttl').oninput=()=>{$('#ttlValue').textContent=$('#ttl').value;drawRoute(0)};$('#runTTL').onclick=runTTL;$('#resetTTL').onclick=()=>{$('#ttl').value=3;$('#ttlValue').textContent='3';drawRoute(0);$('#ttlResult').className='result';$('#ttlResult').innerHTML='<strong>Preparado para transmitir</strong><span class="muted small">Ajusta el TTL y pulsa Enviar datagrama.</span>'};drawRoute(0);
+
+// Fragmentación IPv4
+function fragmentDatagram(){let size=+$('#dgSize').value,mtu=+$('#mtu').value;if(!Number.isInteger(size)||!Number.isInteger(mtu)||size<21||mtu<68||size>65535||mtu>65535){toast('Introduce tamaños válidos: datagrama 21–65535 y MTU 68–65535 bytes',true);return}let data=size-20;if(size<=mtu){$('#fragOutput').innerHTML='<div class="result good"><strong>No es necesaria la fragmentación</strong><span class="muted small">El datagrama ('+size+' bytes) cabe en la MTU ('+mtu+' bytes).</span></div>';return}let max=Math.floor((mtu-20)/8)*8;if(max<8){toast('La MTU no permite transportar datos fragmentables',true);return}let offset=0,arr=[];while(offset<data){let len=Math.min(max,data-offset),more=offset+len<data;arr.push({n:arr.length+1,len,total:len+20,offset:offset/8,bytes:offset,mf:more});offset+=len}let rows=arr.map(x=>`<tr><td>Fragmento ${x.n}</td><td>${x.total}</td><td>${x.len}</td><td>${x.offset}</td><td>${x.bytes}</td><td>${x.mf?'1':'0'}</td><td>${x.mf?'DF=0 · MF=1':'DF=0 · MF=0'}</td></tr>`).join('');$('#fragOutput').innerHTML=`<div class="stack" style="margin-bottom:12px"><span class="tag cyan">${arr.length} fragmentos</span><span class="tag">Identificación compartida</span><span class="tag">Cabecera: 20 bytes</span></div><div style="overflow:auto"><table class="table"><thead><tr><th>Fragmento</th><th>Total (B)</th><th>Datos (B)</th><th>Offset (×8)</th><th>Offset bytes</th><th>MF</th><th>Flags</th></tr></thead><tbody>${rows}</tbody></table></div><div class="callout">El destino reensambla los fragmentos usando dirección origen, destino, protocolo e Identification. Si falta un fragmento, el datagrama original no puede reconstruirse.</div>`}
+$('#fragmentBtn').onclick=fragmentDatagram;
+
+// CIDR calculator
+function parseIP(s){let p=s.trim().split('.');if(p.length!==4||p.some(x=>!/^\d+$/.test(x)||+x<0||+x>255))throw Error('Dirección IPv4 no válida');return p.reduce((a,x)=>(a*256+ +x)>>>0,0)>>>0}
+function ipStr(n){return [n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.')}
+function calcCIDR(){try{let ip=parseIP($('#ipAddr').value),test=parseIP($('#testIP').value),p=+$('#cidr').value;if(p<0||p>32)throw Error('Prefijo CIDR no válido');let mask=p===0?0:(0xffffffff<<(32-p))>>>0,net=(ip&mask)>>>0,bcast=(net|(~mask))>>>0,hosts=p>=31?2**(32-p):Math.max(0,2**(32-p)-2),first=p>=31?net:net+1,last=p>=31?bcast:bcast-1,inside=(test&mask)>>>0===net;$('#cidrResult').className='result '+(inside?'good':'bad');$('#cidrResult').innerHTML=`<strong style="color:${inside?'var(--green)':'var(--red)'}">${inside?'✓ La IP pertenece a la subred':'✕ La IP no pertenece a la subred'}</strong><span class="muted small">${$('#testIP').value} ${inside?'está':'no está'} dentro de ${ipStr(net)}/${p}.</span>`;$('#cidrDetails').innerHTML=`<div class="grid g3"><div class="result"><span class="small muted">Máscara</span><strong>${ipStr(mask)}</strong></div><div class="result"><span class="small muted">Dirección de red</span><strong>${ipStr(net)}</strong></div><div class="result"><span class="small muted">Broadcast</span><strong>${ipStr(bcast)}</strong></div><div class="result"><span class="small muted">Primer host</span><strong>${ipStr(first)}</strong></div><div class="result"><span class="small muted">Último host</span><strong>${ipStr(last)}</strong></div><div class="result"><span class="small muted">Direcciones / hosts útiles</span><strong>${2**(32-p)} / ${hosts}</strong></div></div>`}catch(e){toast(e.message,true)}}
+$('#calcCIDR').onclick=calcCIDR;calcCIDR();
+
+// Casos reales
+const scenarios={
+ web:{title:'🌐 Abrir una página HTTPS',steps:['El equipo consulta DNS para resolver el nombre a una dirección IP.','En la LAN, ARP descubre la MAC del gateway si el destino está fuera de la subred.','TCP establece una conexión con el servidor (habitualmente puerto 443).','IP enruta los datagramas; Ethernet/Wi-Fi los entrega al siguiente salto.','TLS protege la sesión y HTTPS intercambia la página y sus recursos.'],note:'DNS traduce nombres; ARP resuelve IPv4 a MAC en la red local; TCP aporta conexión, orden y retransmisión. IP se ocupa del direccionamiento y el encaminamiento.'},
+ video:{title:'🎥 Videollamada o streaming en tiempo real',steps:['La aplicación captura audio y vídeo y los divide en unidades pequeñas.','Frecuentemente se transportan mediante UDP (por ejemplo, RTP/UDP).','IP encamina cada datagrama de forma independiente.','Si un paquete llega tarde o se pierde, la aplicación puede ocultarlo, interpolar o continuar.'],note:'UDP no garantiza entrega ni orden. En tiempo real, esperar una retransmisión puede ser peor que perder un pequeño fragmento. Los protocolos de aplicación gestionan jitter, secuencias y adaptación.'},
+ diag:{title:'🧭 Diagnóstico: ping y traceroute',steps:['ping envía ICMP Echo Request y espera Echo Reply.','Traceroute envía paquetes con TTL creciente: 1, 2, 3…','Cada router que agota el TTL puede responder ICMP Time Exceeded.','Las respuestas permiten inferir los saltos del camino.'],note:'El filtrado ICMP, balanceo de carga y políticas de red pueden hacer que algunos saltos no respondan. Un asterisco no demuestra por sí solo que el router esté caído.'},
+ nat:{title:'🏠 NAT en una red doméstica',steps:['Un portátil usa una IP privada, por ejemplo 192.168.1.20.','El router sustituye la IP/puerto de origen por su IP pública y un puerto asignado.','La tabla NAT conserva la correspondencia de la conexión.','Cuando vuelve la respuesta, el router traduce el destino y la entrega al equipo interno.'],note:'Las direcciones privadas (RFC 1918) no se enrutan directamente por Internet. NAT/PAT permite compartir una IPv4 pública, aunque no sustituye a un firewall ni es una función propia de IP.'}
+};
+function showScenario(k){let s=scenarios[k];$('#scenarioDetail').innerHTML=`<div class="kicker">SECUENCIA DEL PROCESO</div><h3>${s.title}</h3><ol style="padding-left:20px;color:#c5d5e7">${s.steps.map(x=>`<li style="margin:8px 0">${x}</li>`).join('')}</ol><div class="callout">${s.note}</div>`;$$('.scenario').forEach(x=>x.classList.toggle('active',x.dataset.scenario===k))}
+$$('.scenario').forEach(x=>x.onclick=()=>showScenario(x.dataset.scenario));showScenario('web');
+
+
+// Animación de encapsulación por capas
+const encapSteps=[
+ {title:'Segmento TCP: la información de transporte',body:'La aplicación entrega datos a TCP. TCP añade puertos, números de secuencia y campos de control para gestionar la comunicación extremo a extremo.',show:1},
+ {title:'IP encapsula el segmento TCP',body:'IPv4 añade una cabecera con IP origen y destino, TTL, longitud y protocolo encapsulado (6 = TCP). El conjunto pasa a ser un datagrama IP.',show:2},
+ {title:'Ethernet encapsula el datagrama IP',body:'Ethernet añade MAC destino, MAC origen y EtherType 0x0800. Al final incorpora el FCS para detectar errores en la trama del enlace.',show:3},
+ {title:'La trama se transmite como bits',body:'La interfaz envía la trama por el medio físico. El preámbulo y el delimitador ayudan a sincronizar la recepción. En el siguiente router se desencapsula Ethernet y se vuelve a encapsular para el siguiente enlace.',show:4}
+];
+let encapIndex=0,encapTimer=null;
+function renderEncap(){
+ const s=encapSteps[encapIndex];
+ ['encapTcp','encapIp','encapEth','encapWire'].forEach((id,i)=>{let el=$('#'+id);el.classList.toggle('visible',i<s.show);el.classList.toggle('current',i===s.show-1)});
+ $('#encapExplain').innerHTML=`<strong>${s.title}</strong><span class="muted small">${s.body}</span>`;
+ $('#encapStepLabel').textContent=`Paso ${encapIndex+1} de 4 · ${['Segmento TCP','Datagrama IPv4','Trama Ethernet II','Transmisión física'][encapIndex]}`;
+ $('#encapPercent').textContent=`${Math.round((encapIndex+1)/4*100)} %`;
+ $('#encapProgress').style.width=((encapIndex+1)/4*100)+'%';
+ $('#encapPrev').disabled=encapIndex===0;
+ $('#encapNext').textContent=encapIndex===3?'Finalizado ✓':'Siguiente paso →';
+ $('#encapNext').disabled=encapIndex===3;
+}
+function stopEncap(){if(encapTimer){clearInterval(encapTimer);encapTimer=null}$('#encapPlay').textContent='▶ Reproducir'}
+$('#encapPrev').onclick=()=>{stopEncap();encapIndex=Math.max(0,encapIndex-1);renderEncap()};
+$('#encapNext').onclick=()=>{stopEncap();encapIndex=Math.min(3,encapIndex+1);renderEncap()};
+$('#encapReset').onclick=()=>{stopEncap();encapIndex=0;renderEncap()};
+$('#encapPlay').onclick=()=>{if(encapTimer){stopEncap();return}if(encapIndex===3)encapIndex=0;renderEncap();$('#encapPlay').textContent='Ⅱ Pausar';encapTimer=setInterval(()=>{if(encapIndex>=3){stopEncap();return}encapIndex++;renderEncap();if(encapIndex===3)stopEncap()},2100)};
+renderEncap();
+
+// Active nav link
+const sections=$$('section[id]');window.addEventListener('scroll',()=>{let currentId='intro';sections.forEach(s=>{if(window.scrollY>=s.offsetTop-140)currentId=s.id});$$('.nav a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+currentId))});
+</script>
+</body>
+</html>
