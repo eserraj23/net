@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NetLabel 606 — Etiquetado Automático de Rack, Cableado y Red</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: #0b111e;
+      color: #e2e8f0;
+    }
+
+    .font-mono-code {
+      font-family: var(--font-mono);
+    }
+
+    /* Subtle industrial grid backdrop */
+    .field-grid {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Physical label preview styles */
+    .physical-label {
+      font-family: var(--font-mono);
+      border-radius: 6px;
+      box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .physical-label:hover {
+      transform: translateY(-1px);
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Print sheet styling */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only-sheet {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .print-label-card {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        border: 1px solid #1e293b !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen field-grid selection:bg-amber-400 selection:text-slate-950">
+  <!-- Top Application Header -->
+  <header class="no-print sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/20">
+          <!-- Inline SVG icon -->
+          <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="4" width="18" height="6" rx="1.5" />
+            <rect x="3" y="14" width="18" height="6" rx="1.5" />
+            <path d="M7 7h.01M11 7h.01M15 7h4" stroke-linecap="round" />
+            <path d="M7 17h3M14 17h3" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">NetLabel 606</h1>
+            <span class="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 font-mono-code text-[11px] font-semibold text-amber-300">
+              TIA-606 &amp; CUSTOM
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Etiquetado automático de rack, cableado estructurado y elementos de red
+          </p>
+        </div>
+      </div>
+
+      <!-- Quick Metrics & Top Actions -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="hidden items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-1.5 text-xs md:flex">
+          <span class="text-slate-400">Inventario:</span>
+          <span id="header-total-count" class="font-mono-code font-bold text-white">0</span>
+          <span class="text-slate-600">|</span>
+          <span class="text-slate-400">Duplicados:</span>
+          <span id="header-dup-count" class="font-mono-code font-bold text-amber-400">0</span>
+        </div>
+
+        <button
+          type="button"
+          id="btn-open-print"
+          class="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-semibold text-slate-950 shadow-sm transition hover:bg-amber-300 active:scale-[0.99]"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" />
+          </svg>
+          Hoja Impresión / PDF
+        </button>
+
+        <button
+          type="button"
+          id="btn-load-sample"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/90 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
+        >
+          Cargar Demo Rack
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Notification Banner -->
+  <div id="toast-container" class="no-print pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Main Workspace Container -->
+  <main class="no-print mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
+    <!-- Top Status & Quick Instructions Bar -->
+    <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Etiquetas Generadas</div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="stat-total" class="font-mono-code text-2xl font-bold text-white">0</span>
+          <span id="stat-filtered" class="text-xs text-slate-400">Mostrando 0</span>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Enlaces Origen → Destino</div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="stat-links" class="font-mono-code text-2xl font-bold text-sky-400">0</span>
+          <span class="text-xs text-slate-400">Cables / Patch / Trunks</span>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Alertas de Formato / Duplicados</div>
+        <div class="mt-1 flex items-baseline justify-between">
+          <span id="stat-issues" class="font-mono-code text-2xl font-bold text-amber-400">0</span>
+          <span class="text-xs text-slate-400">Validación TIA / Reglas</span>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-3.5">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Almacenamiento Local</div>
+        <div class="mt-1 flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-emerald-400">● Sincronizado en navegador</span>
+          <button type="button" id="btn-reset-all" class="text-xs font-medium text-rose-400 underline hover:text-rose-300">
+            Reiniciar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Primary 12-Column Responsive Layout -->
+    <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      <!-- Left Column (7 cols): Generator, Naming Engine, Bulk / CSV-JSON Import -->
+      <section class="space-y-6 xl:col-span-7">
+        <!-- Mode & Domain Card -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 shadow-xl sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <h2 class="text-base font-bold text-white sm:text-lg">1. Constructor de Etiquetas y Nomenclatura</h2>
+              <p class="text-xs text-slate-400">
+                Soporta elementos de rack, cableado estructurado, dispositivos de red, rangos y enlaces origen → destino.
+              </p>
+            </div>
+
+            <!-- Mode Switcher -->
+            <div class="inline-flex rounded-xl border border-slate-700 bg-slate-950 p-1">
+              <button
+                type="button"
+                data-mode="single"
+                class="mode-btn rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950 transition"
+              >
+                Individual
+              </button>
+              <button
+                type="button"
+                data-mode="bulk"
+                class="mode-btn rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:text-white"
+              >
+                Lote / Rangos
+              </button>
+              <button
+                type="button"
+                data-mode="import"
+                class="mode-btn rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:text-white"
+              >
+                CSV / JSON
+              </button>
+            </div>
+          </div>
+
+          <!-- Category & Medium Selector -->
+          <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div>
+              <label for="input-category" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                Categoría de Elemento
+              </label>
+              <select
+                id="input-category"
+                class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
+              >
+                <optgroup label="Elementos de Rack">
+                  <option value="PATCH_PANEL">Patch Panel</option>
+                  <option value="SWITCH">Switch de Red</option>
+                  <option value="ROUTER">Router</option>
+                  <option value="FIREWALL">Firewall / UTM</option>
+                  <option value="SERVER">Servidor / Host</option>
+                  <option value="PDU">PDU / Regleta Alimentación</option>
+                  <option value="CABLE_MGR">Organizador de Cable</option>
+                  <option value="RACK_U">Unidad de Rack (U01–U42)</option>
+                </optgroup>
+                <optgroup label="Cableado Estructurado">
+                  <option value="PATCH_CORD">Latiguillo / Patch Cord</option>
+                  <option value="HORIZ_CABLE">Cable Horizontal / Puesto</option>
+                  <option value="BACKBONE_CABLE">Cable Backbone Vertical/Troncal</option>
+                  <option value="FIBER_CABLE">Fibra Óptica (OM3/OM4/OS2)</option>
+                  <option value="TRUNK_CABLE">Manguera / Trunk Multicore</option>
+                </optgroup>
+                <optgroup label="Elementos de Red">
+                  <option value="PORT_IFACE">Puerto / Interfaz Física</option>
+                  <option value="WAP">Access Point (AP Wi-Fi)</option>
+                  <option value="CAMERA">Cámara IP / CCTV</option>
+                  <option value="FACEPLATE">Puesto Usuario (Faceplate / Jack)</option>
+                  <option value="P2P_LINK">Enlace Punto a Punto (P2P)</option>
+                </optgroup>
+              </select>
+            </div>
+
+            <div>
+              <label for="input-medium" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                Medio / Servicio (Color)
+              </label>
+              <select
+                id="input-medium"
+                class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
+              >
+                <option value="COPPER_CAT6A">Cobre Cat6A / Horizontal (Azul)</option>
+                <option value="FIBER_MM">Fibra Multimodo OM3/OM4 (Aqua)</option>
+                <option value="FIBER_SM">Fibra Monomodo OS2 (Amarillo)</option>
+                <option value="MGMT_OOB">Gestión / OOB / Control (Naranja)</option>
+                <option value="POE_IOT">PoE / AP / Cámara / IoT (Verde)</option>
+                <option value="POWER_PDU">Energía / PDU / UPS (Rojo)</option>
+                <option value="TRUNK_UPLINK">Trunk / Uplink / Backbone (Violeta)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="input-print-profile" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                Formato de Etiqueta
+              </label>
+              <select
+                id="input-print-profile"
+                class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:border-amber-400 focus:outline-none"
+              >
+                <option value="PANEL_STRIP">Banda Patch Panel (50×12 mm)</option>
+                <option value="CABLE_WRAP">Bandera / Envoltura Cable (38×25 mm)</option>
+                <option value="PORT_TAG">Puerto / Equipo / Activo (25×12 mm)</option>
+                <option value="RACK_MARKER">Marcador Unidad Rack U (60×15 mm)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Template Selector & Pattern Editor -->
+          <div class="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="select-template" class="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                Plantilla de Nomenclatura (TIA-606 / Personalizada)
+              </label>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  id="btn-save-template"
+                  class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                >
+                  Guardar Plantilla
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <select
+                id="select-template"
+                class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-white focus:border-amber-400 focus:outline-none"
+              ></select>
+
+              <input
+                type="text"
+                id="input-pattern"
+                placeholder="{BLDG}-{ROOM}-{RACK}-{DEV}-P{PORT}"
+                class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 font-mono-code text-xs text-amber-300 focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+
+            <!-- Variable Chips -->
+            <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] text-slate-400">Insertar variable:</span>
+              <button type="button" data-token="{BLDG}" class="token-btn rounded bg-slate-800 px-2 py-0.5 font-mono-code text-[11px] text-sky-300 hover:bg-slate-700">{BLDG}</button>
+              <button type="button" data-token="{ROOM}" class="token-btn rounded bg-slate-800 px-2 py-0.5 font-mono-code text-[11px] text-sky-300 hover:bg-slate-700">{ROOM}</button>
+              <button type="button" data-token="{RACK}" class="token-btn rounded bg-slate-800 px-2 py-0.5 font-mono-code text-[11px] text-sky-300 hover:bg-slate-700">{RACK}</button>
+              <button type="button" data-token="{DEV}" class="token-btn rounded bg-slate-800 px-2 py-0.5 font-mono-code text-[11px] text-sky-300 hover:bg-slate-700">{DEV}</button>
+              <button type="button" data-token="{PORT}" class="token-btn rounded bg-slate-800 px-2 py-0.5 font-mono-code text-[11px] text-sky-300 hover:bg-slate-700">{PORT}</button>
+              <button type="button" data-token="{U}" class="token-btn rounded bg-slate-800 px-2 py-0.5 font-mono-code text-[11px] text-sky-300 hover:bg-slate-700">{U}</button>
+              <button type="button" data-token="{SRC}" class="token-btn rounded bg-slate-800 px-2 py-0.5 font-mono-code text-[11px] text-emerald-300 hover:bg-slate-700">{SRC}</button>
+              <button type="button" data-token="{DST}" class="token-btn rounded bg-slate-800 px-2 py-0.5 font-mono-code text-[11px] text-emerald-300 hover:bg-slate-700">{DST}</button>
+              <button type="button" data-token="{SEQ}" class="token-btn rounded bg-slate-800 px-2 py-0.5 font-mono-code text-[11px] text-amber-300 hover:bg-slate-700">{SEQ}</button>
+            </div>
+          </div>
+
+          <!-- Dynamic Field Inputs -->
+          <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div>
+              <label for="var-bldg" class="mb-1 block text-xs font-medium text-slate-300">Edificio ({BLDG})</label>
+              <input id="var-bldg" type="text" value="ED01" class="var-input w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono-code text-sm text-white focus:border-amber-400 focus:outline-none" />
+            </div>
+            <div>
+              <label for="var-room" class="mb-1 block text-xs font-medium text-slate-300">Sala ({ROOM})</label>
+              <input id="var-room" type="text" value="MDF" class="var-input w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono-code text-sm text-white focus:border-amber-400 focus:outline-none" />
+            </div>
+            <div>
+              <label for="var-rack" class="mb-1 block text-xs font-medium text-slate-300">Rack ({RACK})</label>
+              <input id="var-rack" type="text" value="R01" class="var-input w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono-code text-sm text-white focus:border-amber-400 focus:outline-none" />
+            </div>
+            <div>
+              <label for="var-dev" class="mb-1 block text-xs font-medium text-slate-300">Equipo/ID ({DEV})</label>
+              <input id="var-dev" type="text" value="PP01" class="var-input w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono-code text-sm text-white focus:border-amber-400 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Single Mode Controls -->
+          <div id="panel-single" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label for="var-port" class="mb-1 block text-xs font-medium text-slate-300">Puerto / ID ({PORT})</label>
+              <input id="var-port" type="text" value="01" class="var-input w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono-code text-sm text-white focus:border-amber-400 focus:outline-none" />
+            </div>
+            <div>
+              <label for="var-u" class="mb-1 block text-xs font-medium text-slate-300">Unidad Rack ({U})</label>
+              <input id="var-u" type="text" value="U24" class="var-input w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono-code text-sm text-white focus:border-amber-400 focus:outline-none" />
+            </div>
+            <div>
+              <label for="var-seq" class="mb-1 block text-xs font-medium text-slate-300">Secuencia ({SEQ})</label>
+              <input id="var-seq" type="number" min="1" value="1" class="var-input w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono-code text-sm text-white focus:border-amber-400 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Bulk Mode Controls -->
+          <div id="panel-bulk" class="mt-4 hidden rounded-xl border border-amber-400/30 bg-slate-950/80 p-4">
+            <div class="mb-3 flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Generación por Lotes / Rangos</span>
+              <span class="text-[11px] text-slate-400">Ej. puertos `1-24`, `1,3,5,8-12` o rack `U01-U42`</span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label for="bulk-port-range" class="mb-1 block text-xs font-medium text-slate-300">Rango / Lista Puertos</label>
+                <input
+                  id="bulk-port-range"
+                  type="text"
+                  value="1-24"
+                  placeholder="1-48 o 1-12,24"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 font-mono-code text-sm text-white focus:border-amber-400 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="bulk-u-range" class="mb-1 block text-xs font-medium text-slate-300">Rango Unidad Rack (opcional)</label>
+                <input
+                  id="bulk-u-range"
+                  type="text"
+                  value="U01-U24"
+                  placeholder="U01-U42 o U10"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 font-mono-code text-sm text-white focus:border-amber-400 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label for="bulk-pad" class="mb-1 block text-xs font-medium text-slate-300">Ceros a la izquierda (Padding)</label>
+                <select
+                  id="bulk-pad"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 font-mono-code text-sm text-white focus:border-amber-400 focus:outline-none"
+                >
+                  <option value="1">Sin relleno (1, 2...)</option>
+                  <option value="2" selected>2 dígitos (01, 02...)</option>
+                  <option value="3">3 dígitos (001, 002...)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+              <span>Modo de expansión:</span>
+              <div class="flex flex-wrap gap-3">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="bulk-expand-mode" value="ports" checked class="accent-amber-400" />
+                  <span>Expandir por rango de puertos</span>
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="radio" name="bulk-expand-mode" value="rack_u" class="accent-amber-400" />
+                  <span>Expandir por Unidades de Rack (U)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Import Mode Controls (CSV / JSON) -->
+          <div id="panel-import" class="mt-4 hidden rounded-xl border border-sky-400/30 bg-slate-950/80 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-300">Importar desde CSV o JSON</span>
+              <div class="flex items-center gap-2">
+                <label class="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700">
+                  Subir archivo
+                  <input id="import-file-input" type="file" accept=".csv,.json,.txt" class="hidden" />
+                </label>
+                <button
+                  type="button"
+                  id="btn-fill-sample-import"
+                  class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-sky-300 hover:bg-slate-700"
+                >
+                  Ejemplo CSV
+                </button>
+              </div>
+            </div>
+            <p class="mb-2 text-[11px] text-slate-400">
+              Columnas CSV soportadas: <code class="text-slate-200">code,category,medium,src,dst,note,profile</code> o JSON array de objetos.
+            </p>
+            <textarea
+              id="import-raw-text"
+              rows="5"
+              placeholder="code,category,medium,src,dst,note&#10;ED01-MDF-R01-PP01-P01,PATCH_CORD,COPPER_CAT6A,ED01-MDF-R01-PP01-P01,ED01-MDF-R01-SW01-G1/0/1,Patch rack principal"
+              class="w-full rounded-xl border border-slate-700 bg-slate-900 p-3 font-mono-code text-xs text-slate-100 focus:border-sky-400 focus:outline-none"
+            ></textarea>
+          </div>
+
+          <!-- Source -> Destination Pairing Section -->
+          <div class="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-emerald-300">
+                <input id="toggle-link-pairing" type="checkbox" checked class="h-4 w-4 rounded accent-emerald-400" />
+                <span>Generar enlace Origen → Destino (Cables, Patch Cords, Trunks, P2P)</span>
+              </label>
+              <span class="text-[11px] text-slate-400">Autocompleta destino al cambiar puerto</span>
+            </div>
+
+            <div id="link-fields" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div>
+                <label for="var-src" class="mb-1 block text-xs font-medium text-slate-300">Origen ({SRC})</label>
+                <input
+                  id="var-src"
+                  type="text"
+                  value="ED01-MDF-R01-PP01-P01"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 font-mono-code text-xs text-emerald-300 focus:border-emerald-400 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label for="var-dst-prefix" class="mb-1 block text-xs font-medium text-slate-300">Prefijo Destino</label>
+                <input
+                  id="var-dst-prefix"
+                  type="text"
+                  value="ED01-MDF-R01-SW01-G1/0/"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 font-mono-code text-xs text-sky-300 focus:border-sky-400 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label for="var-dst" class="mb-1 block text-xs font-medium text-slate-300">Destino Final ({DST})</label>
+                <input
+                  id="var-dst"
+                  type="text"
+                  value="ED01-MDF-R01-SW01-G1/0/1"
+                  class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 font-mono-code text-xs text-white focus:border-emerald-400 focus:outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Note & Barcode Options -->
+          <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="sm:col-span-2">
+              <label for="input-note" class="mb-1 block text-xs font-medium text-slate-300">Nota / Descripción Técnica</label>
+              <input
+                id="input-note"
+                type="text"
+                placeholder="Ej. Enlace uplink switch core a patch panel planta 1"
+                class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label for="input-code-type" class="mb-1 block text-xs font-medium text-slate-300">Código Visual en Etiqueta</label>
+              <select
+                id="input-code-type"
+                class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+              >
+                <option value="DATAMATRIX">DataMatrix / QR Matrix</option>
+                <option value="BARCODE">Código Barras Lineal</option>
+                <option value="NONE">Solo Texto Técnico</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Validation Banner -->
+          <div id="validation-box" class="mt-4 hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-200"></div>
+
+          <!-- Primary Action Buttons -->
+          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
+            <div class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                id="btn-generate"
+                class="inline-flex items-center gap-2 rounded-xl bg-emerald-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-300 active:scale-[0.99]"
+              >
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+                </svg>
+                <span id="btn-generate-text">Añadir Etiqueta al Inventario</span>
+              </button>
+
+              <button
+                type="button"
+                id="btn-copy-preview"
+                class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+              >
+                Copiar Texto
+              </button>
+            </div>
+
+            <span id="preview-batch-counter" class="font-mono-code text-xs text-slate-400">1 etiqueta lista</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column (5 cols): Live Physical Label Preview & Barcode/Matrix Renderer -->
+      <section class="space-y-6 xl:col-span-5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 shadow-xl sm:p-6">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-white sm:text-lg">2. Vista Previa Física en Tiempo Real</h2>
+              <p class="text-xs text-slate-400">Simulación de etiqueta impresa, código de medio y marcaje de enlace</p>
+            </div>
+            <span id="preview-profile-badge" class="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 font-mono-code text-[11px] text-slate-300">
+              PANEL_STRIP
+            </span>
+          </div>
+
+          <!-- Physical Label Canvas Stage -->
+          <div class="mt-5 flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-700/90 bg-slate-950/90 p-5 sm:p-7">
+            <div id="live-physical-label" class="physical-label w-full max-w-md overflow-hidden border-2 border-slate-900 bg-white text-slate-950">
+              <!-- Top color stripe by medium -->
+              <div id="live-color-stripe" class="flex items-center justify-between bg-blue-600 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+                <span id="live-medium-label">COBRE CAT6A / HORIZONTAL</span>
+                <span id="live-cat-label" class="font-mono-code">PATCH_CORD</span>
+              </div>
+
+              <!-- Label body -->
+              <div class="flex items-center justify-between gap-3 p-3.5">
+                <div class="min-w-0 flex-1">
+                  <div id="live-primary-code" class="truncate font-mono-code text-base font-bold tracking-tight text-slate-950 sm:text-lg">
+                    ED01-MDF-R01-PP01-P01
+                  </div>
+                  <div id="live-secondary-route" class="mt-0.5 truncate font-mono-code text-[11px] font-semibold text-slate-700">
+                    SRC: ED01-MDF-R01-PP01-P01 → DST: ED01-MDF-R01-SW01-G1/0/1
+                  </div>
+                  <div id="live-note-text" class="mt-1 truncate text-[11px] text-slate-500">
+                    Latiguillo estructurado de rack principal
+                  </div>
+                </div>
+
+                <!-- Self-contained canvas barcode / matrix -->
+                <div id="live-code-wrapper" class="shrink-0 rounded border border-slate-300 bg-white p-1">
+                  <canvas id="live-code-canvas" width="76" height="52" class="block"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Batch Preview List -->
+            <div id="batch-preview-strip" class="mt-4 hidden w-full">
+              <div class="mb-1.5 flex items-center justify-between text-[11px] text-slate-400">
+                <span>Muestra de lote generado:</span>
+                <span id="batch-sample-count" class="font-mono-code text-amber-300"></span>
+              </div>
+              <div id="batch-sample-pills" class="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto rounded-xl border border-slate-800 bg-slate-900/80 p-2"></div>
+            </div>
+          </div>
+
+          <!-- Medium Legend -->
+          <div class="mt-4">
+            <div class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Código de Colores por Medio / Servicio</div>
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] sm:grid-cols-3">
+              <div class="flex items-center gap-2 rounded-lg bg-slate-950/70 px-2.5 py-1.5">
+                <span class="h-3 w-3 shrink-0 rounded-sm bg-blue-600"></span>
+                <span class="truncate text-slate-300">Cat6A / Cobre</span>
+              </div>
+              <div class="flex items-center gap-2 rounded-lg bg-slate-950/70 px-2.5 py-1.5">
+                <span class="h-3 w-3 shrink-0 rounded-sm bg-cyan-400"></span>
+                <span class="truncate text-slate-300">Fibra OM3/OM4</span>
+              </div>
+              <div class="flex items-center gap-2 rounded-lg bg-slate-950/70 px-2.5 py-1.5">
+                <span class="h-3 w-3 shrink-0 rounded-sm bg-amber-400"></span>
+                <span class="truncate text-slate-300">Fibra OS2 SM</span>
+              </div>
+              <div class="flex items-center gap-2 rounded-lg bg-slate-950/70 px-2.5 py-1.5">
+                <span class="h-3 w-3 shrink-0 rounded-sm bg-orange-500"></span>
+                <span class="truncate text-slate-300">Gestión / OOB</span>
+              </div>
+              <div class="flex items-center gap-2 rounded-lg bg-slate-950/70 px-2.5 py-1.5">
+                <span class="h-3 w-3 shrink-0 rounded-sm bg-emerald-500"></span>
+                <span class="truncate text-slate-300">PoE / AP / CCTV</span>
+              </div>
+              <div class="flex items-center gap-2 rounded-lg bg-slate-950/70 px-2.5 py-1.5">
+                <span class="h-3 w-3 shrink-0 rounded-sm bg-rose-600"></span>
+                <span class="truncate text-slate-300">Energía / PDU</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Bottom Full-Width Section: Generated Inventory Table, Search, Filter & Exports -->
+    <section class="mt-6 rounded-2xl border border-slate-800 bg-slate-900/90 p-4 shadow-xl sm:p-6">
+      <div class="flex flex-col gap-4 border-b border-slate-800 pb-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white sm:text-lg">3. Inventario de Etiquetas Generadas y Exportación</h2>
+          <p class="text-xs text-slate-400">
+            Filtra por código, rack, categoría o duplicados. Exporta en CSV, JSON, ZPL (impresora térmica) o vista imprimible/PDF.
+          </p>
+        </div>
+
+        <!-- Export Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            id="btn-export-csv"
+            class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+          >
+            Exportar CSV
+          </button>
+          <button
+            type="button"
+            id="btn-export-json"
+            class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+          >
+            Exportar JSON
+          </button>
+          <button
+            type="button"
+            id="btn-export-zpl"
+            class="rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-400/20"
+          >
+            Exportar ZPL (Zebra)
+          </button>
+          <button
+            type="button"
+            id="btn-clear-inventory"
+            class="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20"
+          >
+            Vaciar Lista
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter & Search Controls -->
+      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="lg:col-span-2">
+          <input
+            id="filter-search"
+            type="search"
+            placeholder="Buscar por código, rack, origen/destino, puerto o nota..."
+            class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+          />
+        </div>
+        <div>
+          <select
+            id="filter-category"
+            class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+          >
+            <option value="ALL">Todas las categorías</option>
+            <option value="PATCH_PANEL">Patch Panel</option>
+            <option value="SWITCH">Switch</option>
+            <option value="ROUTER">Router</option>
+            <option value="FIREWALL">Firewall</option>
+            <option value="SERVER">Servidor</option>
+            <option value="PDU">PDU</option>
+            <option value="CABLE_MGR">Organizador Cable</option>
+            <option value="RACK_U">Unidad Rack (U)</option>
+            <option value="PATCH_CORD">Patch Cord</option>
+            <option value="HORIZ_CABLE">Cable Horizontal</option>
+            <option value="BACKBONE_CABLE">Backbone</option>
+            <option value="FIBER_CABLE">Fibra Óptica</option>
+            <option value="TRUNK_CABLE">Trunk / Manguera</option>
+            <option value="PORT_IFACE">Puerto / Interfaz</option>
+            <option value="WAP">Access Point (AP)</option>
+            <option value="CAMERA">Cámara IP</option>
+            <option value="FACEPLATE">Faceplate / Jack</option>
+            <option value="P2P_LINK">Enlace P2P</option>
+          </select>
+        </div>
+        <div>
+          <select
+            id="filter-status"
+            class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+          >
+            <option value="ALL">Todos los estados</option>
+            <option value="DUPLICATE">Solo duplicados</option>
+            <option value="WARNING">Solo avisos de formato</option>
+            <option value="LINKS">Solo enlaces SRC → DST</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Inventory Table -->
+      <div class="mt-4 overflow-x-auto rounded-xl border border-slate-800">
+        <table class="min-w-full divide-y divide-slate-800 text-left text-xs">
+          <thead class="bg-slate-950/90 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <tr>
+              <th class="px-3.5 py-3">Etiqueta / Código</th>
+              <th class="px-3.5 py-3">Categoría</th>
+              <th class="px-3.5 py-3">Enlace (Origen → Destino)</th>
+              <th class="px-3.5 py-3">Medio / Formato</th>
+              <th class="px-3.5 py-3">Estado</th>
+              <th class="px-3.5 py-3 text-right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-tbody" class="divide-y divide-slate-800/80 bg-slate-900/50">
+            <!-- Rendered via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Field Usage & Execution Guide -->
+    <footer class="mt-6 rounded-2xl border border-slate-800/90 bg-slate-900/60 p-4 text-xs text-slate-400 sm:p-5">
+      <div class="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+        <div>
+          <span class="font-semibold text-slate-200">Instrucciones de uso rápido:</span>
+          Abre este archivo <code class="text-amber-300">index.html</code> directamente en tu navegador. Ajusta las variables TIA-606, genera en lote (<code class="text-slate-200">1-48</code>, <code class="text-slate-200">U01-U42</code>), importa CSV/JSON y pulsa <strong>Hoja Impresión / PDF</strong> o <strong>Exportar ZPL</strong>.
+        </div>
+        <div class="shrink-0 font-mono-code text-[11px] text-slate-500">
+          NetLabel 606 • LocalStorage Ready
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Print / PDF Sheet Modal -->
+  <div id="print-modal" class="no-print fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/85 p-4 backdrop-blur-sm">
+    <div class="mx-auto my-6 max-w-5xl rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <h3 class="text-lg font-bold text-white">Vista de Hoja Imprimible / PDF</h3>
+          <p class="text-xs text-slate-400">
+            Usa <kbd class="rounded bg-slate-800 px-1.5 py-0.5 font-mono-code text-slate-200">Ctrl/Cmd + P</kbd> o el botón Imprimir para generar PDF o enviar a impresora de etiquetas.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="btn-trigger-print"
+            class="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300"
+          >
+            Imprimir / Guardar PDF
+          </button>
+          <button
+            type="button"
+            id="btn-close-print"
+            class="rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+          >
+            Cerrar
+          </button>
+        </div>
+      </div>
+
+      <div id="print-sheet-preview" class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </div>
+  </div>
+
+  <!-- Dedicated Print Container (only visible during @media print) -->
+  <div id="print-only-container" class="print-only-sheet hidden"></div>
+
+  <!-- ZPL Export Modal -->
+  <div id="zpl-modal" class="no-print fixed inset-0 z-50 hidden overflow-y-auto bg-slate-950/85 p-4 backdrop-blur-sm">
+    <div class="mx-auto my-8 max-w-3xl rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white">Código ZPL (Zebra Programming Language)</h3>
+          <p class="text-xs text-slate-400">Listo para enviar a impresoras térmicas compatibles con ZPL II.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="btn-copy-zpl"
+            class="rounded-xl bg-emerald-400 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-300"
+          >
+            Copiar ZPL
+          </button>
+          <button
+            type="button"
+            id="btn-download-zpl"
+            class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+          >
+            Descargar .ZPL
+          </button>
+          <button
+            type="button"
+            id="btn-close-zpl"
+            class="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+          >
+            Cerrar
+          </button>
+        </div>
+      </div>
+      <textarea
+        id="zpl-output-textarea"
+        readonly
+        rows="14"
+        class="mt-4 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono-code text-xs text-emerald-300 focus:outline-none"
+      ></textarea>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * NetLabel 606 — Structured Cabling, Rack & Network Device Auto-Labeler
+     * Self-contained application state, TIA-606 naming engine, batch/CSV/JSON parser,
+     * deterministic barcode/matrix canvas renderer, localStorage persistence & exporters.
+     */
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'netlabel606_state_v1';
+
+      const CATEGORY_META = {
+        PATCH_PANEL: { label: 'Patch Panel', defaultPattern: '{BLDG}-{ROOM}-{RACK}-{DEV}', defaultMedium: 'COPPER_CAT6A', defaultProfile: 'PANEL_STRIP' },
+        SWITCH: { label: 'Switch de Red', defaultPattern: '{BLDG}-{ROOM}-{RACK}-{DEV}-{U}', defaultMedium: 'MGMT_OOB', defaultProfile: 'PORT_TAG' },
+        ROUTER: { label: 'Router', defaultPattern: '{BLDG}-{ROOM}-{RACK}-{DEV}-{U}', defaultMedium: 'TRUNK_UPLINK', defaultProfile: 'PORT_TAG' },
+        FIREWALL: { label: 'Firewall', defaultPattern: '{BLDG}-{ROOM}-{RACK}-{DEV}-{U}', defaultMedium: 'MGMT_OOB', defaultProfile: 'PORT_TAG' },
+        SERVER: { label: 'Servidor', defaultPattern: '{BLDG}-{ROOM}-{RACK}-{DEV}-{U}', defaultMedium: 'COPPER_CAT6A', defaultProfile: 'PORT_TAG' },
+        PDU: { label: 'PDU Energía', defaultPattern: '{BLDG}-{ROOM}-{RACK}-{DEV}', defaultMedium: 'POWER_PDU', defaultProfile: 'PORT_TAG' },
+        CABLE_MGR: { label: 'Organizador', defaultPattern: '{BLDG}-{ROOM}-{RACK}-{DEV}-{U}', defaultMedium: 'COPPER_CAT6A', defaultProfile: 'PANEL_STRIP' },
+        RACK_U: { label: 'Unidad Rack', defaultPattern: '{BLDG}-{ROOM}-{RACK}-{U}', defaultMedium: 'MGMT_OOB', defaultProfile: 'RACK_MARKER' },
+        PATCH_CORD: { label: 'Patch Cord', defaultPattern: '{BLDG}-{ROOM}-{RACK}-{DEV}-P{PORT}', defaultMedium: 'COPPER_CAT6A', defaultProfile: 'CABLE_WRAP' },
+        HORIZ_CABLE: { label: 'Cable Horizontal', defaultPattern: '{BLDG}-{ROOM}-{RACK}-{DEV}-P{PORT}', defaultMedium: 'COPPER_CAT6A', defaultProfile: 'CABLE_WRAP' },
+        BACKBONE_CABLE: { label: 'Backbone', defaultPattern: '{BLDG}-{ROOM}-{DEV}-BB{PORT}', defaultMedium: 'FIBER_SM', defaultProfile: 'CABLE_WRAP' },
+        FIBER_CABLE: { label: 'Fibra Óptica', defaultPattern: '{BLDG}-{ROOM}-{RACK}-{DEV}-FO{PORT}', defaultMedium: 'FIBER_MM', defaultProfile: 'CABLE_WRAP' },
+        TRUNK_CABLE: { label: 'Trunk Multicore', defaultPattern: '{BLDG}-{ROOM}-{RACK}-{DEV}-TRK{PORT}', defaultMedium: 'TRUNK_UPLINK', defaultProfile: 'CABLE_WRAP' },
+        PORT_IFACE: { label: 'Puerto / Iface', defaultPattern: '{BLDG}-{ROOM}-{RACK}-{DEV}-P{PORT}', defaultMedium: 'COPPER_CAT6A', defaultProfile: 'PORT_TAG' },
+        WAP: { label: 'Access Point', defaultPattern: '{BLDG}-{ROOM}-AP-{DEV}-{PORT}', defaultMedium: 'POE_IOT', defaultProfile: 'PORT_TAG' },
+        CAMERA: { label: 'Cámara IP', defaultPattern: '{BLDG}-{ROOM}-CAM-{DEV}-{PORT}', defaultMedium: 'POE_IOT', defaultProfile: 'PORT_TAG' },
+        FACEPLATE: { label: 'Faceplate / Jack', defaultPattern: '{BLDG}-{ROOM}-{DEV}-J{PORT}', defaultMedium: 'COPPER_CAT6A', defaultProfile: 'PORT_TAG' },
+        P2P_LINK: { label: 'Enlace P2P', defaultPattern: '{SRC}->{DST}', defaultMedium: 'TRUNK_UPLINK', defaultProfile: 'CABLE_WRAP' }
+      };
+
+      const MEDIUM_META = {
+        COPPER_CAT6A: { label: 'Cobre Cat6A / Horizontal', stripeClass: 'bg-blue-600 text-white', hex: '#2563eb' },
+        FIBER_MM: { label: 'Fibra Multimodo OM3/OM4', stripeClass: 'bg-cyan-400 text-slate-950', hex: '#22d3ee' },
+        FIBER_SM: { label: 'Fibra Monomodo OS2', stripeClass: 'bg-amber-400 text-slate-950', hex: '#fbbf24' },
+        MGMT_OOB: { label: 'Gestión / OOB / Control', stripeClass: 'bg-orange-500 text-white', hex: '#f97316' },
+        POE_IOT: { label: 'PoE / AP / Cámara / IoT', stripeClass: 'bg-emerald-500 text-slate-950', hex: '#10b981' },
+        POWER_PDU: { label: 'Energía / PDU / UPS', stripeClass: 'bg-rose-600 text-white', hex: '#e11d48' },
+        TRUNK_UPLINK: { label: 'Trunk / Uplink / Backbone', stripeClass: 'bg-purple-600 text-white', hex: '#9333ea' }
+      };
+
+      const DEFAULT_TEMPLATES = [
+        { id: 'tia-port', name: 'TIA-606 Puerto / Panel ({BLDG}-{ROOM}-{RACK}-{DEV}-P{PORT})', pattern: '{BLDG}-{ROOM}-{RACK}-{DEV}-P{PORT}' },
+        { id: 'tia-rack-u', name: 'TIA-606 Unidad de Rack ({BLDG}-{ROOM}-{RACK}-{U})', pattern: '{BLDG}-{ROOM}-{RACK}-{U}' },
+        { id: 'link-arrow', name: 'Enlace Origen → Destino ({SRC} -> {DST})', pattern: '{SRC}->{DST}' },
+        { id: 'ap-cam', name: 'Dispositivo Campo AP/CCTV ({BLDG}-{ROOM}-{DEV}-{PORT})', pattern: '{BLDG}-{ROOM}-{DEV}-{PORT}' },
+        { id: 'seq-cable', name: 'Secuencial de Cable ({BLDG}-{ROOM}-{RACK}-C{SEQ})', pattern: '{BLDG}-{ROOM}-{RACK}-C{SEQ}' }
+      ];
+
+      function createSampleInventory() {
+        const now = Date.now();
+        return [
+          {
+            id: 'smp-1',
+            code: 'ED01-MDF-R01-PP01',
+            category: 'PATCH_PANEL',
+            medium: 'COPPER_CAT6A',
+            profile: 'PANEL_STRIP',
+            src: '',
+            dst: '',
+            note: 'Patch panel Cat6A 24 puertos planta baja',
+            codeType: 'DATAMATRIX',
+            createdAt: now - 50000
+          },
+          {
+            id: 'smp-2',
+            code: 'ED01-MDF-R01-SW01-U24',
+            category: 'SWITCH',
+            medium: 'MGMT_OOB',
+            profile: 'PORT_TAG',
+            src: '',
+            dst: '',
+            note: 'Switch Core L3 48x1GbE + 4x10GbE SFP+',
+            codeType: 'DATAMATRIX',
+            createdAt: now - 40000
+          },
+          {
+            id: 'smp-3',
+            code: 'ED01-MDF-R01-PP01-P01',
+            category: 'PATCH_CORD',
+            medium: 'COPPER_CAT6A',
+            profile: 'CABLE_WRAP',
+            src: 'ED01-MDF-R01-PP01-P01',
+            dst: 'ED01-MDF-R01-SW01-G1/0/1',
+            note: 'Latiguillo Cat6A 0.5m azul',
+            codeType: 'BARCODE',
+            createdAt: now - 30000
+          },
+          {
+            id: 'smp-4',
+            code: 'ED01-MDF-R01-FO01-FO01',
+            category: 'FIBER_CABLE',
+            medium: 'FIBER_MM',
+            profile: 'CABLE_WRAP',
+            src: 'ED01-MDF-R01-FO01-FO01',
+            dst: 'ED01-IDF1-R02-FO01-FO01',
+            note: 'Enlace troncal fibra OM4 LC-LC',
+            codeType: 'DATAMATRIX',
+            createdAt: now - 20000
+          },
+          {
+            id: 'smp-5',
+            code: 'ED01-PL1-AP-WIFI04-P12',
+            category: 'WAP',
+            medium: 'POE_IOT',
+            profile: 'PORT_TAG',
+            src: 'ED01-MDF-R01-SW01-G1/0/12',
+            dst: 'ED01-PL1-AP-WIFI04',
+            note: 'Access Point Wi-Fi 6E techo pasillo norte',
+            codeType: 'DATAMATRIX',
+            createdAt: now - 10000
+          }
+        ];
+      }
+
+      let state = {
+        mode: 'single', // 'single' | 'bulk' | 'import'
+        templates: [...DEFAULT_TEMPLATES],
+        activeTemplateId: 'tia-port',
+        pattern: '{BLDG}-{ROOM}-{RACK}-{DEV}-P{PORT}',
+        category: 'PATCH_CORD',
+        medium: 'COPPER_CAT6A',
+        profile: 'CABLE_WRAP',
+        codeType: 'DATAMATRIX',
+        vars: {
+          bldg: 'ED01',
+          room: 'MDF',
+          rack: 'R01',
+          dev: 'PP01',
+          port: '01',
+          u: 'U24',
+          seq: '1',
+          src: 'ED01-MDF-R01-PP01-P01',
+          dstPrefix: 'ED01-MDF-R01-SW01-G1/0/',
+          dst: 'ED01-MDF-R01-SW01-G1/0/1'
+        },
+        linkEnabled: true,
+        note: 'Latiguillo estructurado de rack principal',
+        bulk: {
+          portRange: '1-24',
+          uRange: 'U01-U24',
+          pad: 2,
+          expandMode: 'ports'
+        },
+        importText: '',
+        items: createSampleInventory(),
+        filters: {
+          search: '',
+          category: 'ALL',
+          status: 'ALL'
+        }
+      };
+
+      // DOM References
+      const $ = (id) => document.getElementById(id);
+
+      function showToast(message, type = 'info') {
+        const container = $('toast-container');
+        if (!container) return;
+        const colorMap = {
+          info: 'border-sky-400/50 bg-slate-900 text-sky-200',
+          success: 'border-emerald-400/50 bg-slate-900 text-emerald-200',
+          warn: 'border-amber-400/50 bg-slate-900 text-amber-200',
+          error: 'border-rose-500/50 bg-slate-900 text-rose-200'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto rounded-xl border px-4 py-2.5 text-xs font-medium shadow-xl transition ${colorMap[type] || colorMap.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 220);
+        }, 2800);
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            templates: state.templates,
+            activeTemplateId: state.activeTemplateId,
+            pattern: state.pattern,
+            category: state.category,
+            medium: state.medium,
+            profile: state.profile,
+            codeType: state.codeType,
+            vars: state.vars,
+            linkEnabled: state.linkEnabled,
+            note: state.note,
+            bulk: state.bulk,
+            items: state.items
+          }));
+        } catch (err) {
+          console.error('Error saving to localStorage:', err);
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.templates) && parsed.templates.length) {
+            state.templates = parsed.templates;
+          }
+          if (parsed.activeTemplateId) state.activeTemplateId = parsed.activeTemplateId;
+          if (parsed.pattern) state.pattern = parsed.pattern;
+          if (parsed.category && CATEGORY_META[parsed.category]) state.category = parsed.category;
+          if (parsed.medium && MEDIUM_META[parsed.medium]) state.medium = parsed.medium;
+          if (parsed.profile) state.profile = parsed.profile;
+          if (parsed.codeType) state.codeType = parsed.codeType;
+          if (parsed.vars) state.vars = { ...state.vars, ...parsed.vars };
+          if (typeof parsed.linkEnabled === 'boolean') state.linkEnabled = parsed.linkEnabled;
+          if (typeof parsed.note === 'string') state.note = parsed.note;
+          if (parsed.bulk) state.bulk = { ...state.bulk, ...parsed.bulk };
+          if (Array.isArray(parsed.items)) state.items = parsed.items;
+        } catch (err) {
+          console.warn('Could not load saved state, using defaults:', err);
+        }
+      }
+
+      function padValue(val, padCount) {
+        const str = String(val).trim();
+        if (!/^\d+$/.test(str)) return str;
+        const n = parseInt(padCount, 10) || 1;
+        return n > 1 ? str.padStart(n, '0') : str;
+      }
+
+      function formatRackU(val, padCount = 2) {
+        const clean = String(val || '').trim().toUpperCase().replace(/^U/, '');
+        if (!/^\d+$/.test(clean)) return String(val || '').trim().toUpperCase();
+        const padded = padCount > 1 ? clean.padStart(padCount, '0') : clean;
+        return `U${padded}`;
+      }
+
+      /**
+       * Expands numeric or U-unit ranges like "1-24", "1,3,5-8" or "U01-U42"
+       */
+      function expandRangeList(rangeStr, padCount = 2, isRackU = false) {
+        const parts = String(rangeStr || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        const result = [];
+        const seen = new Set();
+
+        for (const part of parts) {
+          const cleanPart = isRackU ? part.replace(/^U/i, '') : part;
+          const rangeMatch = cleanPart.match(/^(\d+)\s*[-–—]\s*(\d+)$/);
+          if (rangeMatch) {
+            const start = parseInt(rangeMatch[1], 10);
+            const end = parseInt(rangeMatch[2], 10);
+            if (!Number.isNaN(start) && !Number.isNaN(end) && Math.abs(end - start) <= 500) {
+              const step = start <= end ? 1 : -1;
+              for (let cur = start; step > 0 ? cur <= end : cur >= end; cur += step) {
+                const formatted = isRackU ? formatRackU(cur, padCount) : padValue(cur, padCount);
+                if (!seen.has(formatted)) {
+                  seen.add(formatted);
+                  result.push(formatted);
+                }
+              }
+            }
+          } else {
+            const formatted = isRackU ? formatRackU(cleanPart, padCount) : padValue(cleanPart, padCount);
+            if (formatted && !seen.has(formatted)) {
+              seen.add(formatted);
+              result.push(formatted);
+            }
+          }
+        }
+        return result;
+      }
+
+      function buildCodeFromPattern(pattern, tokenMap) {
+        let out = String(pattern || '').trim();
+        Object.entries(tokenMap).forEach(([token, value]) => {
+          out = out.split(token).join(value ?? '');
+        });
+        // Clean trailing/leading or double dashes if a token was empty
+        out = out.replace(/--+/g, '-').replace(/^-+|-+$/g, '');
+        return out.toUpperCase();
+      }
+
+      function validateLabelCandidate(item) {
+        const issues = [];
+        if (!item.code || item.code.length < 3) {
+          issues.push('Código demasiado corto');
+        }
+        if (/\s/.test(item.code)) {
+          issues.push('Contiene espacios');
+        }
+        if (item.code.length > 48) {
+          issues.push('Excede 48 caracteres');
+        }
+        const duplicateCount = state.items.filter(
+          (existing) => existing.code.toLowerCase() === item.code.toLowerCase() && existing.id !== item.id
+        ).length;
+        return {
+          isDuplicate: duplicateCount > 0,
+          issues
+        };
+      }
+
+      /**
+       * Parses CSV or JSON text into candidate label objects
+       */
+      function parseImportedLabels(rawText) {
+        const trimmed = (rawText || '').trim();
+        if (!trimmed) return { items: [], error: 'El texto de importación está vacío.' };
+
+        try {
+          if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
+            const parsed = JSON.parse(trimmed);
+            const arr = Array.isArray(parsed) ? parsed : [parsed];
+            const mapped = arr
+              .filter((obj) => obj && (obj.code || obj.label || obj.src || obj.dst))
+              .map((obj, idx) => ({
+                id: `imp-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+                code: String(obj.code || obj.label || `${obj.src || 'SRC'}->${obj.dst || 'DST'}`).trim().toUpperCase(),
+                category: CATEGORY_META[obj.category] ? obj.category : state.category,
+                medium: MEDIUM_META[obj.medium] ? obj.medium : state.medium,
+                profile: obj.profile || state.profile,
+                src: String(obj.src || '').trim().toUpperCase(),
+                dst: String(obj.dst || '').trim().toUpperCase(),
+                note: String(obj.note || obj.description || '').trim(),
+                codeType: obj.codeType || state.codeType,
+                createdAt: Date.now() + idx
+              }));
+            return { items: mapped, error: mapped.length ? null : 'No se encontraron registros válidos en el JSON.' };
+          }
+
+          // CSV parsing
+          const lines = trimmed.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          if (!lines.length) return { items: [], error: 'No hay filas CSV para procesar.' };
+
+          const firstCells = lines[0].split(',').map((c) => c.trim().toLowerCase());
+          const hasHeader = firstCells.some((c) => ['code', 'category', 'medium', 'src', 'dst', 'note', 'profile'].includes(c));
+          const headers = hasHeader ? firstCells : ['code', 'category', 'medium', 'src', 'dst', 'note'];
+          const dataLines = hasHeader ? lines.slice(1) : lines;
+
+          const items = dataLines.map((line, idx) => {
+            const cols = line.split(',').map((c) => c.trim());
+            const row = {};
+            headers.forEach((h, i) => {
+              row[h] = cols[i] || '';
+            });
+            const code = (row.code || `${row.src || 'ITEM'}->${row.dst || (idx + 1)}`).toUpperCase();
+            return {
+              id: `csv-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+              code,
+              category: CATEGORY_META[row.category?.toUpperCase()] ? row.category.toUpperCase() : state.category,
+              medium: MEDIUM_META[row.medium?.toUpperCase()] ? row.medium.toUpperCase() : state.medium,
+              profile: row.profile?.toUpperCase() || state.profile,
+              src: (row.src || '').toUpperCase(),
+              dst: (row.dst || '').toUpperCase(),
+              note: row.note || '',
+              codeType: state.codeType,
+              createdAt: Date.now() + idx
+            };
+          });
+
+          return { items, error: items.length ? null : 'No se pudieron extraer etiquetas del CSV.' };
+        } catch (err) {
+          return { items: [], error: `Error al parsear datos: ${err.message}` };
+        }
+      }
+
+      /**
+       * Builds candidate labels from current state (single, bulk, or import)
+       */
+      function buildCandidateBatch() {
+        if (state.mode === 'import') {
+          return parseImportedLabels(state.importText);
+        }
+
+        const baseTokens = {
+          '{BLDG}': state.vars.bldg.trim().toUpperCase(),
+          '{ROOM}': state.vars.room.trim().toUpperCase(),
+          '{RACK}': state.vars.rack.trim().toUpperCase(),
+          '{DEV}': state.vars.dev.trim().toUpperCase(),
+          '{PORT}': padValue(state.vars.port, state.bulk.pad),
+          '{U}': formatRackU(state.vars.u, state.bulk.pad),
+          '{SEQ}': padValue(state.vars.seq, state.bulk.pad),
+          '{SRC}': state.linkEnabled ? state.vars.src.trim().toUpperCase() : '',
+          '{DST}': state.linkEnabled ? state.vars.dst.trim().toUpperCase() : ''
+        };
+
+        if (state.mode === 'single') {
+          const code = buildCodeFromPattern(state.pattern, baseTokens);
+          const candidate = {
+            id: `lbl-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            code,
+            category: state.category,
+            medium: state.medium,
+            profile: state.profile,
+            src: state.linkEnabled ? state.vars.src.trim().toUpperCase() : '',
+            dst: state.linkEnabled ? state.vars.dst.trim().toUpperCase() : '',
+            note: state.note.trim(),
+            codeType: state.codeType,
+            createdAt: Date.now()
+          };
+          return { items: [candidate], error: null };
+        }
+
+        // Bulk mode
+        if (state.bulk.expandMode === 'rack_u') {
+          const uList = expandRangeList(state.bulk.uRange, state.bulk.pad, true);
+          if (!uList.length) {
+            return { items: [], error: 'Especifica un rango válido de Unidades de Rack (ej. U01-U42).' };
+          }
+          const items = uList.map((uVal, idx) => {
+            const seqVal = padValue(idx + 1, state.bulk.pad);
+            const tokens = { ...baseTokens, '{U}': uVal, '{SEQ}': seqVal };
+            const code = buildCodeFromPattern(state.pattern, tokens);
+            return {
+              id: `blk-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+              code,
+              category: state.category,
+              medium: state.medium,
+              profile: state.profile,
+              src: '',
+              dst: '',
+              note: state.note.trim() || `Unidad de rack ${uVal}`,
+              codeType: state.codeType,
+              createdAt: Date.now() + idx
+            };
+          });
+          return { items, error: null };
+        }
+
+        const ports = expandRangeList(state.bulk.portRange, state.bulk.pad, false);
+        if (!ports.length) {
+          return { items: [], error: 'Especifica un rango válido de puertos (ej. 1-24 o 1-12,24).' };
+        }
+
+        const dstPrefix = state.vars.dstPrefix.trim().toUpperCase();
+        const items = ports.map((portVal, idx) => {
+          const seqVal = padValue(idx + 1, state.bulk.pad);
+          const srcVal = state.linkEnabled
+            ? buildCodeFromPattern('{BLDG}-{ROOM}-{RACK}-{DEV}-P{PORT}', { ...baseTokens, '{PORT}': portVal })
+            : '';
+          const dstVal = state.linkEnabled && dstPrefix
+            ? `${dstPrefix}${portVal.replace(/^0+/, '') || portVal}`
+            : '';
+
+          const tokens = {
+            ...baseTokens,
+            '{PORT}': portVal,
+            '{SEQ}': seqVal,
+            '{SRC}': srcVal,
+            '{DST}': dstVal
+          };
+          const code = buildCodeFromPattern(state.pattern, tokens);
+
+          return {
+            id: `blk-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+            code,
+            category: state.category,
+            medium: state.medium,
+            profile: state.profile,
+            src: srcVal,
+            dst: dstVal,
+            note: state.note.trim(),
+            codeType: state.codeType,
+            createdAt: Date.now() + idx
+          };
+        });
+
+        return { items, error: null };
+      }
+
+      /**
+       * Deterministic self-contained Canvas renderer for Matrix/QR-like or Linear Barcode
+       */
+      function drawLabelGraphic(canvas, text, type = 'DATAMATRIX') {
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+
+        if (!text || type === 'NONE') return;
+
+        // Deterministic hash from text
+        let hash = 2166136261;
+        for (let i = 0; i < text.length; i++) {
+          hash ^= text.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+
+        ctx.fillStyle = '#0f172a';
+
+        if (type === 'BARCODE') {
+          const marginX = 6;
+          const usableW = w - marginX * 2;
+          const bars = 28;
+          const barW = usableW / bars;
+          for (let i = 0; i < bars; i++) {
+            const bit = ((hash >>> (i % 24)) ^ (i * 7 + text.length)) & 1;
+            if (bit === 1 || i === 0 || i === bars - 1) {
+              const x = marginX + i * barW;
+              ctx.fillRect(x, 5, Math.max(1.2, barW * 0.72), h - 10);
+            }
+          }
+          return;
+        }
+
+        // DATAMATRIX / 2D Matrix block
+        const grid = 9;
+        const pad = 6;
+        const cell = Math.floor(Math.min(w - pad * 2, h - pad * 2) / grid);
+        const offsetX = Math.floor((w - cell * grid) / 2);
+        const offsetY = Math.floor((h - cell * grid) / 2);
+
+        for (let r = 0; r < grid; r++) {
+          for (let c = 0; c < grid; c++) {
+            // L-finder border on left & bottom
+            const isFinder = c === 0 || r === grid - 1;
+            const pseudo = ((hash >>> ((r * grid + c) % 28)) ^ (r * 13 + c * 5)) & 1;
+            if (isFinder || pseudo === 1) {
+              ctx.fillRect(offsetX + c * cell, offsetY + r * cell, Math.max(1.5, cell - 0.6), Math.max(1.5, cell - 0.6));
+            }
+          }
+        }
+      }
+
+      function renderLivePreview() {
+        const { items, error } = buildCandidateBatch();
+        const validationBox = $('validation-box');
+
+        const first = items[0] || {
+          code: 'ED01-MDF-R01-PP01-P01',
+          category: state.category,
+          medium: state.medium,
+          profile: state.profile,
+          src: state.vars.src,
+          dst: state.vars.dst,
+          note: state.note,
+          codeType: state.codeType
+        };
+
+        const mediumInfo = MEDIUM_META[first.medium] || MEDIUM_META.COPPER_CAT6A;
+        const catInfo = CATEGORY_META[first.category] || CATEGORY_META.PATCH_CORD;
+
+        const stripeEl = $('live-color-stripe');
+        stripeEl.className = `flex items-center justify-between px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${mediumInfo.stripeClass}`;
+        $('live-medium-label').textContent = mediumInfo.label;
+        $('live-cat-label').textContent = catInfo.label;
+        $('live-primary-code').textContent = first.code || 'SIN-CODIGO';
+
+        const routeEl = $('live-secondary-route');
+        if (first.src || first.dst) {
+          routeEl.textContent = `SRC: ${first.src || '—'} → DST: ${first.dst || '—'}`;
+          routeEl.classList.remove('hidden');
+        } else {
+          routeEl.textContent = `UBICACIÓN: ${state.vars.bldg}-${state.vars.room}-${state.vars.rack} (${state.vars.u})`;
+        }
+
+        $('live-note-text').textContent = first.note || 'Sin nota técnica adicional';
+        $('preview-profile-badge').textContent = first.profile || state.profile;
+
+        const codeWrapper = $('live-code-wrapper');
+        if (first.codeType === 'NONE') {
+          codeWrapper.classList.add('hidden');
+        } else {
+          codeWrapper.classList.remove('hidden');
+          drawLabelGraphic($('live-code-canvas'), first.code, first.codeType);
+        }
+
+        // Batch counter & pills
+        const batchStrip = $('batch-preview-strip');
+        const batchPills = $('batch-sample-pills');
+        if (items.length > 1) {
+          $('preview-batch-counter').textContent = `${items.length} etiquetas en lote`;
+          batchStrip.classList.remove('hidden');
+          $('batch-sample-count').textContent = `${items.length} generadas`;
+          batchPills.innerHTML = items
+            .slice(0, 36)
+            .map((it) => `<span class="rounded bg-slate-800 px-2 py-0.5 font-mono-code text-[11px] text-slate-200">${escapeHtml(it.code)}</span>`)
+            .join('') + (items.length > 36 ? `<span class="px-2 py-0.5 text-[11px] text-slate-400">+${items.length - 36} más</span>` : '');
+        } else {
+          $('preview-batch-counter').textContent = '1 etiqueta lista';
+          batchStrip.classList.add('hidden');
+          batchPills.innerHTML = '';
+        }
+
+        // Validation feedback
+        const valResult = validateLabelCandidate(first);
+        const messages = [];
+        if (error) messages.push(error);
+        if (valResult.issues.length) messages.push(...valResult.issues);
+        if (valResult.isDuplicate && state.mode === 'single') {
+          messages.push(`El código "${first.code}" ya existe en el inventario.`);
+        }
+
+        if (messages.length) {
+          validationBox.textContent = `⚠ ${messages.join(' • ')}`;
+          validationBox.classList.remove('hidden');
+        } else {
+          validationBox.classList.add('hidden');
+          validationBox.textContent = '';
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderTemplatesDropdown() {
+        const select = $('select-template');
+        select.innerHTML = state.templates
+          .map((t) => `<option value="${escapeHtml(t.id)}" ${t.id === state.activeTemplateId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`)
+          .join('');
+        $('input-pattern').value = state.pattern;
+      }
+
+      function renderInventoryAndStats() {
+        const codeCounts = {};
+        state.items.forEach((it) => {
+          const key = it.code.toLowerCase();
+          codeCounts[key] = (codeCounts[key] || 0) + 1;
+        });
+
+        const enriched = state.items.map((it) => {
+          const isDup = (codeCounts[it.code.toLowerCase()] || 0) > 1;
+          const issues = [];
+          if (!it.code || it.code.length < 3) issues.push('Código corto');
+          if (/\s/.test(it.code)) issues.push('Espacios');
+          return { ...it, isDup, issues };
+        });
+
+        const totalLinks = enriched.filter((it) => it.src || it.dst).length;
+        const totalIssues = enriched.filter((it) => it.isDup || it.issues.length > 0).length;
+        const totalDups = enriched.filter((it) => it.isDup).length;
+
+        $('stat-total').textContent = enriched.length;
+        $('header-total-count').textContent = enriched.length;
+        $('header-dup-count').textContent = totalDups;
+        $('stat-links').textContent = totalLinks;
+        $('stat-issues').textContent = totalIssues;
+
+        // Filter items
+        const q = state.filters.search.trim().toLowerCase();
+        const filtered = enriched.filter((it) => {
+          if (state.filters.category !== 'ALL' && it.category !== state.filters.category) return false;
+          if (state.filters.status === 'DUPLICATE' && !it.isDup) return false;
+          if (state.filters.status === 'WARNING' && it.issues.length === 0) return false;
+          if (state.filters.status === 'LINKS' && !(it.src || it.dst)) return false;
+          if (q) {
+            const hay = `${it.code} ${it.src} ${it.dst} ${it.note} ${it.category}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        $('stat-filtered').textContent = `Mostrando ${filtered.length}`;
+
+        const tbody = $('inventory-tbody');
+        if (!filtered.length) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" class="px-4 py-8 text-center text-xs text-slate-400">
+                No hay etiquetas que coincidan con el filtro actual. Genera etiquetas arriba o carga la demo de rack.
+              </td>
+            </tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map((it) => {
+            const catLabel = CATEGORY_META[it.category]?.label || it.category;
+            const medInfo = MEDIUM_META[it.medium] || MEDIUM_META.COPPER_CAT6A;
+            const linkText = (it.src || it.dst)
+              ? `<span class="font-mono-code text-[11px] text-emerald-300">${escapeHtml(it.src || '—')}</span> <span class="text-slate-500">→</span> <span class="font-mono-code text-[11px] text-sky-300">${escapeHtml(it.dst || '—')}</span>`
+              : `<span class="text-slate-500 italic">Elemento / Ubicación</span>`;
+
+            const badges = [];
+            if (it.isDup) {
+              badges.push(`<span class="rounded-full bg-rose-500/20 border border-rose-500/40 px-2 py-0.5 text-[10px] font-bold text-rose-300">DUPLICADO</span>`);
+            }
+            if (it.issues.length) {
+              badges.push(`<span class="rounded-full bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[10px] font-bold text-amber-300">${escapeHtml(it.issues.join(', '))}</span>`);
+            }
+            if (!badges.length) {
+              badges.push(`<span class="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">OK</span>`);
+            }
+
+            return `
+              <tr class="hover:bg-slate-800/50 transition">
+                <td class="px-3.5 py-2.5">
+                  <div class="font-mono-code text-xs font-bold text-white">${escapeHtml(it.code)}</div>
+                  ${it.note ? `<div class="text-[11px] text-slate-400 truncate max-w-xs">${escapeHtml(it.note)}</div>` : ''}
+                </td>
+                <td class="px-3.5 py-2.5">
+                  <span class="rounded-md bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-200">${escapeHtml(catLabel)}</span>
+                </td>
+                <td class="px-3.5 py-2.5">${linkText}</td>
+                <td class="px-3.5 py-2.5">
+                  <div class="flex items-center gap-1.5">
+                    <span class="h-2.5 w-2.5 rounded-full" style="background:${medInfo.hex}"></span>
+                    <span class="text-[11px] text-slate-300">${escapeHtml(medInfo.label.split('/')[0].trim())}</span>
+                    <span class="font-mono-code text-[10px] text-slate-500">[${escapeHtml(it.profile)}]</span>
+                  </div>
+                </td>
+                <td class="px-3.5 py-2.5">
+                  <div class="flex flex-wrap gap-1">${badges.join('')}</div>
+                </td>
+                <td class="px-3.5 py-2.5 text-right whitespace-nowrap">
+                  <button
+                    type="button"
+                    data-action="copy"
+                    data-id="${escapeHtml(it.id)}"
+                    class="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                  >
+                    Copiar
+                  </button>
+                  <button
+                    type="button"
+                    data-action="delete"
+                    data-id="${escapeHtml(it.id)}"
+                    class="ml-1 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20"
+                  >
+                    Borrar
+                  </button>
+                </td>
+              </tr>`;
+          })
+          .join('');
+      }
+
+      function copyToClipboard(text) {
+        if (!text) return;
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(`Copiado: ${text}`, 'success');
+        } catch {
+          showToast('No se pudo copiar al portapapeles', 'error');
+        } finally {
+          ta.remove();
+        }
+      }
+
+      function downloadFile(filename, content, mimeType = 'text/plain;charset=utf-8') {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function exportCSV() {
+        if (!state.items.length) return showToast('No hay etiquetas para exportar', 'warn');
+        const headers = ['code', 'category', 'medium', 'profile', 'src', 'dst', 'note'];
+        const rows = state.items.map((it) =>
+          headers.map((h) => `"${String(it[h] || '').replace(/"/g, '""')}"`).join(',')
+        );
+        downloadFile('etiquetas-netlabel-606.csv', [headers.join(','), ...rows].join('\n'), 'text/csv;charset=utf-8');
+        showToast('CSV exportado correctamente', 'success');
+      }
+
+      function exportJSON() {
+        if (!state.items.length) return showToast('No hay etiquetas para exportar', 'warn');
+        downloadFile('etiquetas-netlabel-606.json', JSON.stringify(state.items, null, 2), 'application/json');
+        showToast('JSON exportado correctamente', 'success');
+      }
+
+      function generateZPLString() {
+        if (!state.items.length) return '^XA^FO30,30^A0N,28,28^FDSIN ETIQUETAS^FS^XZ';
+        return state.items
+          .map((it) => {
+            const safeCode = String(it.code || '').replace(/[\^~]/g, '');
+            const routeLine = (it.src || it.dst) ? `${it.src || ''} -> ${it.dst || ''}`.replace(/[\^~]/g, '') : it.category;
+            return [
+              '^XA',
+              '^PW460',
+              '^LL220',
+              '^FO20,18^GB420,34,34^FS',
+              `^FO30,25^A0N,20,20^FR^FD${safeCode.slice(0, 26)}^FS`,
+              `^FO24,66^A0N,30,30^FD${safeCode}^FS`,
+              `^FO24,106^A0N,20,20^FD${routeLine.slice(0, 42)}^FS`,
+              `^FO24,136^BY2,2,45^BCN,45,N,N,N^FD${safeCode.slice(0, 24)}^FS`,
+              '^XZ'
+            ].join('\n');
+          })
+          .join('\n\n');
+      }
+
+      function buildPrintCardsHTML() {
+        return state.items
+          .map((it) => {
+            const med = MEDIUM_META[it.medium] || MEDIUM_META.COPPER_CAT6A;
+            const cat = CATEGORY_META[it.category]?.label || it.category;
+            return `
+              <div class="print-label-card overflow-hidden rounded-lg border border-slate-700 bg-white text-slate-950">
+                <div class="flex items-center justify-between px-2.5 py-1 text-[10px] font-bold uppercase" style="background:${med.hex}; color:${it.medium === 'FIBER_MM' || it.medium === 'FIBER_SM' || it.medium === 'POE_IOT' ? '#0f172a' : '#ffffff'};">
+                  <span>${escapeHtml(cat)}</span>
+                  <span class="font-mono-code">${escapeHtml(it.profile)}</span>
+                </div>
+                <div class="p-2.5">
+                  <div class="font-mono-code text-sm font-bold text-slate-950">${escapeHtml(it.code)}</div>
+                  ${(it.src || it.dst) ? `<div class="mt-0.5 font-mono-code text-[10px] text-slate-700">${escapeHtml(it.src || '—')} → ${escapeHtml(it.dst || '—')}</div>` : ''}
+                  ${it.note ? `<div class="mt-0.5 text-[10px] text-slate-500">${escapeHtml(it.note)}</div>` : ''}
+                </div>
+              </div>`;
+          })
+          .join('');
+      }
+
+      function openPrintModal() {
+        if (!state.items.length) return showToast('Añade al menos una etiqueta antes de imprimir', 'warn');
+        const html = buildPrintCardsHTML();
+        $('print-sheet-preview').innerHTML = html;
+        $('print-only-container').innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px;">${html}</div>`;
+        $('print-modal').classList.remove('hidden');
+      }
+
+      function syncInputsFromState() {
+        $('input-category').value = state.category;
+        $('input-medium').value = state.medium;
+        $('input-print-profile').value = state.profile;
+        $('input-pattern').value = state.pattern;
+        $('var-bldg').value = state.vars.bldg;
+        $('var-room').value = state.vars.room;
+        $('var-rack').value = state.vars.rack;
+        $('var-dev').value = state.vars.dev;
+        $('var-port').value = state.vars.port;
+        $('var-u').value = state.vars.u;
+        $('var-seq').value = state.vars.seq;
+        $('var-src').value = state.vars.src;
+        $('var-dst-prefix').value = state.vars.dstPrefix;
+        $('var-dst').value = state.vars.dst;
+        $('toggle-link-pairing').checked = state.linkEnabled;
+        $('link-fields').classList.toggle('hidden', !state.linkEnabled);
+        $('input-note').value = state.note;
+        $('input-code-type').value = state.codeType;
+        $('bulk-port-range').value = state.bulk.portRange;
+        $('bulk-u-range').value = state.bulk.uRange;
+        $('bulk-pad').value = String(state.bulk.pad);
+        document.querySelectorAll('input[name="bulk-expand-mode"]').forEach((r) => {
+          r.checked = r.value === state.bulk.expandMode;
+        });
+        $('import-raw-text').value = state.importText;
+        setMode(state.mode);
+      }
+
+      function setMode(newMode) {
+        state.mode = newMode;
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          const active = btn.dataset.mode === newMode;
+          btn.className = active
+            ? 'mode-btn rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-bold text-slate-950 transition'
+            : 'mode-btn rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:text-white';
+        });
+
+        $('panel-single').classList.toggle('hidden', newMode !== 'single');
+        $('panel-bulk').classList.toggle('hidden', newMode !== 'bulk');
+        $('panel-import').classList.toggle('hidden', newMode !== 'import');
+
+        $('btn-generate-text').textContent =
+          newMode === 'bulk'
+            ? 'Generar Lote al Inventario'
+            : newMode === 'import'
+              ? 'Importar al Inventario'
+              : 'Añadir Etiqueta al Inventario';
+
+        renderLivePreview();
+      }
+
+      function bindEvents() {
+        // Mode buttons
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          btn.addEventListener('click', () => setMode(btn.dataset.mode));
+        });
+
+        // Category change updates defaults smartly
+        $('input-category').addEventListener('change', (e) => {
+          const cat = e.target.value;
+          state.category = cat;
+          const meta = CATEGORY_META[cat];
+          if (meta) {
+            state.pattern = meta.defaultPattern;
+            state.medium = meta.defaultMedium;
+            state.profile = meta.defaultProfile;
+            $('input-pattern').value = state.pattern;
+            $('input-medium').value = state.medium;
+            $('input-print-profile').value = state.profile;
+          }
+          saveState();
+          renderLivePreview();
+        });
+
+        $('input-medium').addEventListener('change', (e) => {
+          state.medium = e.target.value;
+          saveState();
+          renderLivePreview();
+        });
+
+        $('input-print-profile').addEventListener('change', (e) => {
+          state.profile = e.target.value;
+          saveState();
+          renderLivePreview();
+        });
+
+        $('input-code-type').addEventListener('change', (e) => {
+          state.codeType = e.target.value;
+          saveState();
+          renderLivePreview();
+        });
+
+        $('input-note').addEventListener('input', (e) => {
+          state.note = e.target.value;
+          saveState();
+          renderLivePreview();
+        });
+
+        // Template dropdown & pattern input
+        $('select-template').addEventListener('change', (e) => {
+          state.activeTemplateId = e.target.value;
+          const tpl = state.templates.find((t) => t.id === state.activeTemplateId);
+          if (tpl) {
+            state.pattern = tpl.pattern;
+            $('input-pattern').value = tpl.pattern;
+          }
+          saveState();
+          renderLivePreview();
+        });
+
+        $('input-pattern').addEventListener('input', (e) => {
+          state.pattern = e.target.value;
+          saveState();
+          renderLivePreview();
+        });
+
+        // Token insertion chips
+        document.querySelectorAll('.token-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const token = btn.dataset.token;
+            const input = $('input-pattern');
+            const start = input.selectionStart ?? input.value.length;
+            const end = input.selectionEnd ?? input.value.length;
+            input.value = input.value.slice(0, start) + token + input.value.slice(end);
+            state.pattern = input.value;
+            input.focus();
+            saveState();
+            renderLivePreview();
+          });
+        });
+
+        // Save custom template
+        $('btn-save-template').addEventListener('click', () => {
+          const pat = $('input-pattern').value.trim();
+          if (!pat) return showToast('Escribe un patrón antes de guardar', 'warn');
+          const id = `custom-${Date.now()}`;
+          const name = `Custom: ${pat}`;
+          state.templates.push({ id, name, pattern: pat });
+          state.activeTemplateId = id;
+          renderTemplatesDropdown();
+          saveState();
+          showToast('Plantilla personalizada guardada', 'success');
+        });
+
+        // Variable inputs & auto-pairing
+        const syncVarsAndPreview = () => {
+          state.vars.bldg = $('var-bldg').value;
+          state.vars.room = $('var-room').value;
+          state.vars.rack = $('var-rack').value;
+          state.vars.dev = $('var-dev').value;
+          state.vars.port = $('var-port').value;
+          state.vars.u = $('var-u').value;
+          state.vars.seq = $('var-seq').value;
+          state.vars.src = $('var-src').value;
+          state.vars.dstPrefix = $('var-dst-prefix').value;
+          state.vars.dst = $('var-dst').value;
+          saveState();
+          renderLivePreview();
+        };
+
+        ['var-bldg', 'var-room', 'var-rack', 'var-dev', 'var-seq', 'var-src', 'var-dst'].forEach((id) => {
+          $(id).addEventListener('input', syncVarsAndPreview);
+        });
+
+        $('var-port').addEventListener('input', () => {
+          const p = $('var-port').value.trim();
+          const cleanNum = p.replace(/^0+/, '') || p;
+          if (state.linkEnabled) {
+            state.vars.src = `${state.vars.bldg.trim().toUpperCase()}-${state.vars.room.trim().toUpperCase()}-${state.vars.rack.trim().toUpperCase()}-${state.vars.dev.trim().toUpperCase()}-P${padValue(p, state.bulk.pad)}`;
+            $('var-src').value = state.vars.src;
+            if (state.vars.dstPrefix.trim()) {
+              state.vars.dst = `${state.vars.dstPrefix.trim().toUpperCase()}${cleanNum}`;
+              $('var-dst').value = state.vars.dst;
+            }
+          }
+          syncVarsAndPreview();
+        });
+
+        $('var-dst-prefix').addEventListener('input', () => {
+          state.vars.dstPrefix = $('var-dst-prefix').value;
+          const p = $('var-port').value.trim();
+          const cleanNum = p.replace(/^0+/, '') || p;
+          if (state.linkEnabled && state.vars.dstPrefix.trim()) {
+            state.vars.dst = `${state.vars.dstPrefix.trim().toUpperCase()}${cleanNum}`;
+            $('var-dst').value = state.vars.dst;
+          }
+          saveState();
+          renderLivePreview();
+        });
+
+        $('toggle-link-pairing').addEventListener('change', (e) => {
+          state.linkEnabled = e.target.checked;
+          $('link-fields').classList.toggle('hidden', !state.linkEnabled);
+          saveState();
+          renderLivePreview();
+        });
+
+        // Bulk inputs
+        $('bulk-port-range').addEventListener('input', (e) => {
+          state.bulk.portRange = e.target.value;
+          saveState();
+          renderLivePreview();
+        });
+        $('bulk-u-range').addEventListener('input', (e) => {
+          state.bulk.uRange = e.target.value;
+          saveState();
+          renderLivePreview();
+        });
+        $('bulk-pad').addEventListener('change', (e) => {
+          state.bulk.pad = parseInt(e.target.value, 10) || 2;
+          saveState();
+          renderLivePreview();
+        });
+        document.querySelectorAll('input[name="bulk-expand-mode"]').forEach((r) => {
+          r.addEventListener('change', (e) => {
+            state.bulk.expandMode = e.target.value;
+            saveState();
+            renderLivePreview();
+          });
+        });
+
+        // Import inputs
+        $('import-raw-text').addEventListener('input', (e) => {
+          state.importText = e.target.value;
+          saveState();
+          renderLivePreview();
+        });
+
+        $('import-file-input').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            state.importText = String(ev.target?.result || '');
+            $('import-raw-text').value = state.importText;
+            saveState();
+            renderLivePreview();
+            showToast(`Archivo "${file.name}" cargado`, 'info');
+          };
+          reader.readAsText(file);
+        });
+
+        $('btn-fill-sample-import').addEventListener('click', () => {
+          const sampleCsv = [
+            'code,category,medium,src,dst,note',
+            'ED01-MDF-R01-PP02-P01,PATCH_CORD,COPPER_CAT6A,ED01-MDF-R01-PP02-P01,ED01-MDF-R01-SW01-G1/0/25,Puesto oficina 101',
+            'ED01-MDF-R01-PP02-P02,PATCH_CORD,COPPER_CAT6A,ED01-MDF-R01-PP02-P02,ED01-MDF-R01-SW01-G1/0/26,Puesto oficina 102',
+            'ED01-PL1-CAM-CCTV03-P14,CAMERA,POE_IOT,ED01-MDF-R01-SW01-G1/0/14,ED01-PL1-CAM-CCTV03,Cámara entrada almacén'
+          ].join('\n');
+          state.importText = sampleCsv;
+          $('import-raw-text').value = sampleCsv;
+          saveState();
+          renderLivePreview();
+        });
+
+        // Generate button
+        $('btn-generate').addEventListener('click', () => {
+          const { items, error } = buildCandidateBatch();
+          if (error || !items.length) {
+            return showToast(error || 'No se pudieron generar etiquetas', 'error');
+          }
+          state.items = [...items, ...state.items];
+          saveState();
+          renderInventoryAndStats();
+          renderLivePreview();
+          showToast(
+            items.length === 1
+              ? `Etiqueta "${items[0].code}" añadida`
+              : `${items.length} etiquetas añadidas al inventario`,
+            'success'
+          );
+        });
+
+        // Copy preview text
+        $('btn-copy-preview').addEventListener('click', () => {
+          const { items } = buildCandidateBatch();
+          const text = items[0]?.code || '';
+          copyToClipboard(text);
+        });
+
+        // Inventory table actions (copy / delete)
+        $('inventory-tbody').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const id = btn.dataset.id;
+          const action = btn.dataset.action;
+          const item = state.items.find((x) => x.id === id);
+          if (!item) return;
+
+          if (action === 'copy') {
+            copyToClipboard(item.code);
+          } else if (action === 'delete') {
+            state.items = state.items.filter((x) => x.id !== id);
+            saveState();
+            renderInventoryAndStats();
+            renderLivePreview();
+            showToast(`Eliminada "${item.code}"`, 'info');
+          }
+        });
+
+        // Filters
+        $('filter-search').addEventListener('input', (e) => {
+          state.filters.search = e.target.value;
+          renderInventoryAndStats();
+        });
+        $('filter-category').addEventListener('change', (e) => {
+          state.filters.category = e.target.value;
+          renderInventoryAndStats();
+        });
+        $('filter-status').addEventListener('change', (e) => {
+          state.filters.status = e.target.value;
+          renderInventoryAndStats();
+        });
+
+        // Exports & Demo / Reset
+        $('btn-export-csv').addEventListener('click', exportCSV);
+        $('btn-export-json').addEventListener('click', exportJSON);
+        $('btn-export-zpl').addEventListener('click', () => {
+          $('zpl-output-textarea').value = generateZPLString();
+          $('zpl-modal').classList.remove('hidden');
+        });
+        $('btn-close-zpl').addEventListener('click', () => $('zpl-modal').classList.add('hidden'));
+        $('btn-copy-zpl').addEventListener('click', () => copyToClipboard($('zpl-output-textarea').value));
+        $('btn-download-zpl').addEventListener('click', () => {
+          downloadFile('etiquetas-netlabel-606.zpl', $('zpl-output-textarea').value);
+          showToast('Archivo .ZPL descargado', 'success');
+        });
+
+        $('btn-clear-inventory').addEventListener('click', () => {
+          state.items = [];
+          saveState();
+          renderInventoryAndStats();
+          showToast('Inventario vaciado', 'info');
+        });
+
+        $('btn-load-sample').addEventListener('click', () => {
+          state.items = createSampleInventory();
+          saveState();
+          renderInventoryAndStats();
+          showToast('Datos demo de rack y cableado cargados', 'success');
+        });
+
+        $('btn-reset-all').addEventListener('click', () => {
+          localStorage.removeItem(STORAGE_KEY);
+          location.reload();
+        });
+
+        // Print modal
+        $('btn-open-print').addEventListener('click', openPrintModal);
+        $('btn-close-print').addEventListener('click', () => $('print-modal').classList.add('hidden'));
+        $('btn-trigger-print').addEventListener('click', () => window.print());
+      }
+
+      // Initialize app
+      window.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        renderTemplatesDropdown();
+        syncInputsFromState();
+        bindEvents();
+        renderInventoryAndStats();
+        renderLivePreview();
+      });
+    })();
+  </script>
+</body>
+</html>
