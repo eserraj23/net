@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Herramientas de red</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c1426;--unit:#172238;--line:#2c3b5c;--text:#e8eefc;--mute:#9fb0d0;--acc:#38d6f0;color-scheme:dark}
+:root[data-theme=light]{--bg:#eef2f9;--unit:#fff;--line:#c5d0e4;--text:#111c33;--mute:#4c5b7a;--acc:#0666c4;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 "Space Grotesk",system-ui,sans-serif}
+main{max-width:820px;margin:auto;padding:32px 16px}
+header{display:flex;justify-content:space-between;gap:16px;align-items:start}
+h1{margin:0;font-size:clamp(2rem,6vw,3rem);line-height:1.1}
+p{margin:6px 0;color:var(--mute)}
+button,input{font:inherit;color:inherit;background:var(--unit);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
+button{cursor:pointer}
+input{width:100%;margin:20px 0 8px}
+h2{font-size:1.05rem;margin:28px 0 8px;color:var(--acc)}
+.rack{border-inline:10px solid var(--line)}
+a{display:grid;grid-template-columns:14px 1fr auto;gap:14px;align-items:center;padding:14px 16px;background:var(--unit);border-bottom:2px solid var(--bg);color:inherit;text-decoration:none}
+a::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--line)}
+a:hover::before,a:focus-visible::before{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+a:hover,a:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+strong{display:block;font-size:1.1rem}
+span{color:var(--mute)}
+small{color:var(--mute)}
+[hidden]{display:none!important}
+footer{margin-top:32px;color:var(--mute);text-align:center}
+@media(max-width:560px){a{grid-template-columns:14px 1fr}small{grid-column:2}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><h1>Herramientas de red</h1><p>Cálculo, diseño, etiquetado y simulación.</p></div>
+<button id="tema" type="button">Cambiar tema</button>
+</header>
+<input id="q" type="search" placeholder="Buscar herramienta…" aria-label="Buscar herramienta">
+
+<section><h2>Cálculo y diseño</h2><div class="rack">
+<a href="NetCalcPro.html"><div><strong>NetCalc Pro</strong><span>Calculadora de IP’s</span></div><small>NetCalcPro.html</small></a>
+<a href="RACKDESIGNER.html"><div><strong>Rack Designer</strong><span>Diseñador de racks de telecomunicaciones</span></div><small>RACKDESIGNER.html</small></a>
+</div></section>
+
+<section><h2>Simuladores</h2><div class="rack">
+<a href="SimuladorRED.html"><div><strong>NETLAB</strong><span>Simulador y laboratorio de redes</span></div><small>SimuladorRED.html</small></a>
+<a href="routersimu.html"><div><strong>Router, NAT y firewall</strong><span>Simulador de router, NAT y firewall</span></div><small>routersimu.html</small></a>
+<a href="routerwifi.html"><div><strong>Router Wi-Fi</strong><span>Simulador de configuración de router</span></div><small>routerwifi.html</small></a>
+<a href="cpusimul.html"><div><strong>CPU de 8 bits</strong><span>Simulador de CPU de 8 bits</span></div><small>cpusimul.html</small></a>
+</div></section>
+
+<section><h2>Etiquetado</h2><div class="rack">
+<a href="netlabel.html"><div><strong>NetLabel</strong><span>Etiquetado de racks, cables y elementos de red</span></div><small>netlabel.html</small></a>
+<a href="racklabel.html"><div><strong>RackLabel</strong><span>Etiquetado de elementos de red</span></div><small>racklabel.html</small></a>
+</div></section>
+
+<section><h2>Consulta</h2><div class="rack">
+<a href="guia.html"><div><strong>Guía de cables y conectores</strong><span>Cables y conectores de telecomunicaciones</span></div><small>guia.html</small></a>
+</div></section>
+
+<p id="nada" hidden>No hay ninguna herramienta con ese texto. Prueba con “router” o “rack”.</p>
+<footer>E.Serra 2026</footer>
+</main>
+<script>
+const root=document.documentElement;
+try{root.dataset.theme=localStorage.getItem("tema")||""}catch(e){}
+document.getElementById("tema").onclick=()=>{
+  root.dataset.theme=root.dataset.theme==="light"?"dark":"light";
+  try{localStorage.setItem("tema",root.dataset.theme)}catch(e){}
+};
+const norm=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+document.getElementById("q").oninput=e=>{
+  const v=norm(e.target.value.trim());
+  let total=0;
+  document.querySelectorAll("section").forEach(s=>{
+    let n=0;
+    s.querySelectorAll("a").forEach(a=>{
+      a.hidden=!norm(a.textContent).includes(v);
+      if(!a.hidden)n++;
+    });
+    s.hidden=!n;
+    total+=n;
+  });
+  document.getElementById("nada").hidden=total>0;
+};
+</script>
+</body>
+</html>
